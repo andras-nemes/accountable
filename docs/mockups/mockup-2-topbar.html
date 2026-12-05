@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable, mockup 2: Top bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #073B4C; --muted: #4E6B75; --page: #F0F4F5; --panel: #FFFFFF; --line: #E3EAEC; --mist: #CDD8DB;
+    --green: #06D6A0; --green-t: #047A5C; --green-tint: #D3F7EC;
+    --marigold: #FFC145; --marigold-t: #8C5E00; --marigold-tint: #FFF0CC;
+    --coral: #F78C6B; --coral-t: #A8452A; --coral-tint: #FDE2D9;
+    --cerulean: #118AB2; --cerulean-t: #0B6A8A; --cerulean-tint: #D4EBF3;
+    --raspberry: #EF476F; --raspberry-t: #C21E4A; --raspberry-tint: #FDE4EA;
+    --lost: #9DB0B6;
+    --sans: 'Instrument Sans', system-ui, sans-serif; --serif: 'Instrument Serif', Georgia, serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #DCE4E7; font-family: var(--sans); color: var(--ink); padding: 32px; width: 1504px; -webkit-font-smoothing: antialiased; }
+  .frame-label { font: 500 13px var(--mono); color: var(--muted); margin: 0 0 12px 4px; letter-spacing: .02em; }
+  .frame-label + .app { margin-bottom: 40px; }
+  .app { width: 1440px; background: var(--page); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 48px -24px rgba(7,59,76,.35); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Top bar */
+  .bar { background: var(--panel); display: flex; align-items: center; padding: 14px 40px; gap: 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
+  .mark i { width: 12px; height: 12px; border-radius: 50%; background: var(--green); }
+  .brand b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 4px; background: var(--page); padding: 4px; border-radius: 12px; }
+  .tabs a { padding: 8px 16px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .tabs a.on { background: var(--ink); color: #fff; font-weight: 600; }
+  .bar .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .search { display: flex; align-items: center; gap: 8px; width: 280px; height: 40px; padding: 0 14px; background: var(--page); border-radius: 10px; color: var(--muted); font-size: 14px; }
+  .search .kbd { margin-left: auto; }
+  .btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 0; font: 600 14px var(--sans); display: inline-flex; align-items: center; gap: 8px; color: var(--ink); background: var(--green); }
+  .kbd { font: 500 11px var(--mono); background: var(--panel); padding: 2px 6px; border-radius: 5px; color: var(--muted); }
+
+  .main { padding: 32px 40px 40px; }
+  .intro { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+  .eyebrow { font: 500 12.5px var(--mono); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: -.025em; margin-top: 6px; }
+  .tagline { font: italic 400 24px var(--serif); color: var(--muted); }
+  .tagline b { font-style: normal; font-weight: 400; color: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+  .panel { background: var(--panel); border-radius: 20px; padding: 24px; min-width: 0; }
+  .panel h2 { font-size: 15px; font-weight: 600; }
+  .panel .hint { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s8 { grid-column: span 8; }
+
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .big { font: 600 48px var(--mono); letter-spacing: -.04em; margin-top: 10px; }
+  .facts { display: flex; gap: 28px; }
+  .fact { text-align: right; }
+  .fact .k { font-size: 12.5px; color: var(--muted); }
+  .fact .v { font: 600 17px var(--mono); margin-top: 4px; }
+  svg.chart { display: block; margin-top: 8px; overflow: visible; }
+  svg.chart .ax { font: 400 11px var(--mono); fill: var(--muted); }
+  svg.chart .val { font: 500 11px var(--mono); fill: var(--ink); }
+  svg.chart .callout { font: 600 12px var(--mono); }
+
+  .pipe-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .pipe-figs .k { font-size: 12.5px; color: var(--muted); }
+  .pipe-figs .v { font: 600 24px var(--mono); letter-spacing: -.03em; margin-top: 4px; }
+  .seg { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 3px; margin-top: 18px; }
+  .seg.thin { height: 10px; margin-top: 8px; }
+  .seg-label { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .legend { margin-top: 18px; display: grid; grid-template-columns: 1fr auto auto; gap: 10px 18px; font-size: 13.5px; align-items: center; }
+  .legend .h { font-size: 11.5px; color: var(--muted); text-align: right; }
+  .legend .n { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .legend .m { font-family: var(--mono); text-align: right; }
+  .legend .m.e { color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+
+  .counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .count { border-radius: 12px; padding: 12px; }
+  .count .v { font: 600 24px var(--mono); }
+  .count .k { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+  .fu { display: grid; grid-template-columns: 18px 1fr auto; gap: 12px; padding: 12px 0 0; align-items: start; }
+  .check { width: 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1.75px #8FA7AE; }
+  .fu .t { font-size: 14px; font-weight: 500; }
+  .fu .r { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .fu .d { font: 500 12px var(--mono); }
+  .fu .d.over { color: var(--raspberry-t); }
+
+  .steps { margin-top: 18px; display: flex; flex-direction: column; }
+  .step { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 14px; border-radius: 12px; }
+  .step .n { font-size: 13.5px; font-weight: 600; }
+  .step .v { font: 600 14px var(--mono); }
+  .step-gap { font-size: 11.5px; color: var(--muted); padding: 4px 14px; font-family: var(--mono); }
+
+  .timeline { margin-top: 16px; position: relative; }
+  .tl { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding-bottom: 16px; position: relative; }
+  .tl::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 2px; width: 2px; background: var(--line); }
+  .tl:last-child::before { display: none; }
+  .tl .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+  .tl .ic svg.i { width: 14px; height: 14px; }
+  .tl .t { font-size: 13.5px; font-weight: 500; }
+  .tl .r { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tl time { font: 400 11.5px var(--mono); color: var(--muted); }
+
+  /* Pipeline */
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr) 1.6fr; gap: 0; background: var(--panel); border-radius: 20px; padding: 20px 8px; margin-bottom: 20px; }
+  .strip > div { padding: 0 24px; }
+  .strip > div + div { box-shadow: -1px 0 0 var(--line); }
+  .strip .k { font-size: 12.5px; color: var(--muted); }
+  .strip .v { font: 600 26px var(--mono); letter-spacing: -.03em; margin-top: 4px; }
+  .strip .v.bad { color: var(--raspberry-t); }
+  .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .col-h { border-radius: 14px; padding: 12px 14px; }
+  .col-h .top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14.5px; }
+  .col-h .top span { font: 600 12px var(--mono); background: rgba(255,255,255,.55); padding: 1px 8px; border-radius: 999px; }
+  .col-h .fig { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; }
+  .col-h .fig b { font: 600 14px var(--mono); display: block; }
+  .col-h .fig div:last-child { text-align: right; }
+  .card { background: var(--panel); border-radius: 14px; padding: 14px; position: relative; }
+  .card .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card h4 { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .card .org { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .card .val { font: 600 18px var(--mono); letter-spacing: -.02em; margin-top: 12px; }
+  .meter { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .meter .tr { flex: 1; height: 6px; border-radius: 3px; background: var(--page); overflow: hidden; }
+  .meter .tr i { display: block; height: 100%; border-radius: 3px; }
+  .meter span { font: 500 11.5px var(--mono); color: var(--muted); }
+  .card .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .av { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; }
+  .card .date { font-size: 12px; color: var(--muted); }
+  .tag { font: 600 11px var(--sans); padding: 3px 8px; border-radius: 999px; background: var(--raspberry-tint); color: var(--raspberry-t); white-space: nowrap; }
+  .card.late .date { color: var(--raspberry-t); font-weight: 600; }
+  .card.closed { opacity: .78; }
+  .ghost { position: absolute; z-index: 3; width: 214px; transform: rotate(-3deg); box-shadow: 0 28px 48px -16px rgba(7,59,76,.45), 0 0 0 2px var(--ink); }
+  .drop { border-radius: 14px; background: var(--green-tint); padding: 18px 14px; text-align: center; font-size: 12.5px; color: var(--green-t); font-weight: 600; line-height: 1.45; box-shadow: inset 0 0 0 2px var(--green); }
+  .drop small { display: block; font-weight: 400; color: var(--ink); margin-top: 4px; }
+  .placeholder { border-radius: 14px; background: rgba(7,59,76,.05); height: 118px; }
+  .add { height: 40px; border-radius: 12px; background: rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<p class="frame-label">MOCKUP 2 · TOP BAR · DASHBOARD</p>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><div class="mark"><i></i></div><b>Accountable</b></div>
+    <nav class="tabs"><a class="on">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a>Pipeline</a></nav>
+    <div class="right">
+      <div class="search"><svg class="i"><use href="#i-search"/></svg>Search records<span class="kbd">/</span></div>
+      <button class="btn"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+    </div>
+  </header>
+  <main class="main">
+    <div class="intro">
+      <div><p class="eyebrow">Saturday, December 5, 2026</p><h1>Sales at a glance</h1></div>
+      <p class="tagline"><b>$22,000</b> won so far this December, 6 follow-ups to do.</p>
+    </div>
+
+    <div class="grid">
+      <section class="panel s8">
+        <div class="hero-top">
+          <div><h2>Revenue won in 2026</h2><p class="big">$351,500</p></div>
+          <div class="facts">
+            <div class="fact"><p class="k">Deals won</p><p class="v">55</p></div>
+            <div class="fact"><p class="k">Average deal</p><p class="v">$6,391</p></div>
+            <div class="fact"><p class="k">Win rate</p><p class="v">68%</p></div>
+            <div class="fact"><p class="k">Best month</p><p class="v">Oct</p></div>
+          </div>
+        </div>
+        <svg class="chart" id="line" data-h="318"></svg>
+      </section>
+
+      <div class="s4 stack">
+        <section class="panel">
+          <h2>Open pipeline</h2>
+          <div class="pipe-figs">
+            <div><p class="k">Total value</p><p class="v">$266,500</p></div>
+            <div><p class="k">Expected revenue</p><p class="v">$133,245</p></div>
+          </div>
+          <p class="seg-label">Value by stage</p>
+          <div class="seg thin"><i style="flex:26700;background:var(--green)"></i><i style="flex:52300;background:var(--marigold)"></i><i style="flex:92500;background:var(--coral)"></i><i style="flex:95000;background:var(--cerulean)"></i></div>
+          <p class="seg-label">Expected by stage</p>
+          <div class="seg thin" style="width:50%"><i style="flex:2670;background:var(--green)"></i><i style="flex:13075;background:var(--marigold)"></i><i style="flex:46250;background:var(--coral)"></i><i style="flex:71250;background:var(--cerulean)"></i></div>
+          <div class="legend">
+            <span></span><span class="h">Value</span><span class="h">Expected</span>
+            <span class="n"><i class="dot" style="background:var(--green)"></i>New</span><span class="m">$26,700</span><span class="m e">$2,670</span>
+            <span class="n"><i class="dot" style="background:var(--marigold)"></i>Qualified</span><span class="m">$52,300</span><span class="m e">$13,075</span>
+            <span class="n"><i class="dot" style="background:var(--coral)"></i>Proposal</span><span class="m">$92,500</span><span class="m e">$46,250</span>
+            <span class="n"><i class="dot" style="background:var(--cerulean)"></i>Negotiation</span><span class="m">$95,000</span><span class="m e">$71,250</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel s5">
+        <h2>Deals won by month</h2><p class="hint">Number of deals, 2026</p>
+        <svg class="chart" id="bars" data-h="292"></svg>
+      </section>
+      <section class="panel s3">
+        <h2>Sales funnel</h2><p class="hint">Value reaching each stage</p>
+        <div class="steps">
+          <div class="step" style="background:var(--green-tint)"><span class="n">New</span><span class="v">$1,184,000</span></div>
+          <p class="step-gap">↓ 71% move on</p>
+          <div class="step" style="background:var(--marigold-tint);margin:0 8px"><span class="n">Qualified</span><span class="v">$842,000</span></div>
+          <p class="step-gap">↓ 73% move on</p>
+          <div class="step" style="background:var(--coral-tint);margin:0 16px"><span class="n">Proposal</span><span class="v">$611,000</span></div>
+          <p class="step-gap">↓ 75% move on</p>
+          <div class="step" style="background:var(--cerulean-tint);margin:0 24px"><span class="n">Negotiation</span><span class="v">$458,000</span></div>
+          <p class="step-gap">↓ 77% won</p>
+          <div class="step" style="background:var(--ink);color:#fff;margin:0 32px"><span class="n">Won</span><span class="v">$351,500</span></div>
+        </div>
+      </section>
+      <div class="s4 stack">
+        <section class="panel">
+          <h2>Follow-ups</h2>
+          <div class="counts">
+            <div class="count" style="background:var(--raspberry-tint);color:var(--raspberry-t)"><p class="v">3</p><p class="k">Overdue</p></div>
+            <div class="count" style="background:var(--marigold-tint);color:var(--marigold-t)"><p class="v">1</p><p class="k">Due today</p></div>
+            <div class="count" style="background:var(--page)"><p class="v">2</p><p class="k" style="color:var(--muted)">Next 7 days</p></div>
+          </div>
+          <div class="fu"><span class="check"></span><div><p class="t">Send the revised quote</p><p class="r">Store rollout, phase 1 · Priya Shah</p></div><span class="d over">Dec 1</span></div>
+          <div class="fu"><span class="check"></span><div><p class="t">Call about brand refresh scope</p><p class="r">Brand refresh · Tom Becker</p></div><span class="d over">Dec 3</span></div>
+          <div class="fu"><span class="check"></span><div><p class="t">Chase the signed order form</p><p class="r">Three-year renewal · Marcus Hale</p></div><span class="d over">Dec 4</span></div>
+        </section>
+      </div>
+
+      <section class="panel s8" style="margin-top:-2px">
+        <h2>Recent activity</h2>
+        <div class="timeline" style="display:grid;grid-template-columns:1fr 1fr;column-gap:32px">
+          <div>
+            <div class="tl"><span class="ic" style="background:var(--cerulean-tint);color:var(--cerulean-t)"><svg class="i"><use href="#i-move"/></svg></span><div><p class="t">Moved from Proposal to Negotiation</p><p class="r">Multi-site licence · Pepper &amp; Pine</p><time>Today, 10:42 AM</time></div></div>
+            <div class="tl"><span class="ic" style="background:var(--green-tint);color:var(--green-t)"><svg class="i"><use href="#i-phone"/></svg></span><div><p class="t">Call: went through scanner options and pricing</p><p class="r">Warehouse scanners · Dana Okafor</p><time>Today, 9:15 AM</time></div></div>
+            <div class="tl"><span class="ic" style="background:var(--marigold-tint);color:var(--marigold-t)"><svg class="i"><use href="#i-mail"/></svg></span><div><p class="t">Email: sent the revised proposal</p><p class="r">Patient portal · Lena Ortiz</p><time>Yesterday, 4:30 PM</time></div></div>
+          </div>
+          <div>
+            <div class="tl"><span class="ic" style="background:var(--cerulean-tint);color:var(--cerulean-t)"><svg class="i"><use href="#i-move"/></svg></span><div><p class="t">Moved from Negotiation to Won</p><p class="r">Data migration · Orla Schools Trust</p><time>Dec 2, 2:05 PM</time></div></div>
+            <div class="tl"><span class="ic" style="background:var(--coral-tint);color:var(--coral-t)"><svg class="i"><use href="#i-note"/></svg></span><div><p class="t">Note: wants a second quote with on-site training</p><p class="r">Annual support plan · Marcus Hale</p><time>Dec 2, 11:20 AM</time></div></div>
+            <div class="tl"><span class="ic" style="background:var(--green-tint);color:var(--green-t)"><svg class="i"><use href="#i-phone"/></svg></span><div><p class="t">Call: agreed a start date for the pilot</p><p class="r">Pilot licence · Lena Ortiz</p><time>Dec 1, 3:40 PM</time></div></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel s4" style="margin-top:-2px">
+        <h2>Coming up</h2><p class="hint">Next 7 days</p>
+        <div class="fu"><span class="check"></span><div><p class="t">Scanner demo</p><p class="r">Warehouse scanners · Dana Okafor</p></div><span class="d">Today</span></div>
+        <div class="fu"><span class="check"></span><div><p class="t">Check in after the pilot</p><p class="r">Patient portal · Lena Ortiz</p></div><span class="d">Dec 9</span></div>
+        <div class="fu"><span class="check"></span><div><p class="t">Go through renewal terms</p><p class="r">Three-year renewal · Marcus Hale</p></div><span class="d">Dec 11</span></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<p class="frame-label">MOCKUP 2 · TOP BAR · PIPELINE</p>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><div class="mark"><i></i></div><b>Accountable</b></div>
+    <nav class="tabs"><a>Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a class="on">Pipeline</a></nav>
+    <div class="right">
+      <div class="search"><svg class="i"><use href="#i-search"/></svg>Search records<span class="kbd">/</span></div>
+      <button class="btn"><svg class="i"><use href="#i-plus"/></svg>Add</button>
+    </div>
+  </header>
+  <main class="main">
+    <div class="intro">
+      <div><p class="eyebrow">Drag a card to change its stage</p><h1>Pipeline</h1></div>
+      <p class="tagline">Totals update as soon as a card moves.</p>
+    </div>
+    <div class="strip">
+      <div><p class="k">Open deals</p><p class="v">11</p></div>
+      <div><p class="k">Open value</p><p class="v">$266,500</p></div>
+      <div><p class="k">Expected revenue</p><p class="v">$133,245</p></div>
+      <div><p class="k">Running late</p><p class="v bad">2</p></div>
+      <div><p class="k">Open value by stage</p><div class="seg" style="margin-top:14px"><i style="flex:26700;background:var(--green)"></i><i style="flex:52300;background:var(--marigold)"></i><i style="flex:92500;background:var(--coral)"></i><i style="flex:95000;background:var(--cerulean)"></i></div></div>
+    </div>
+
+    <div class="board" style="position:relative">
+      <div class="col">
+        <div class="col-h" style="background:var(--green)"><div class="top">New<span>3</span></div><div class="fig"><div>Value<b>$26,700</b></div><div>Expected<b>$2,670</b></div></div></div>
+        <article class="card"><h4>Website redesign</h4><p class="org">Northwind Bakery</p><p class="val">$8,500</p><div class="meter"><div class="tr"><i style="width:10%;background:var(--green)"></i></div><span>10%</span></div><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">AR</span><span class="date">Jan 30, 2027</span></div></article>
+        <article class="card"><h4>Pilot licence</h4><p class="org">Brightwater Clinics</p><p class="val">$12,000</p><div class="meter"><div class="tr"><i style="width:10%;background:var(--green)"></i></div><span>10%</span></div><div class="foot"><span class="av" style="background:var(--cerulean-tint);color:var(--cerulean-t)">LO</span><span class="date">Feb 14, 2027</span></div></article>
+        <article class="card"><h4>Fleet tracking add-on</h4><p class="org">Kestrel Logistics</p><p class="val">$6,200</p><div class="meter"><div class="tr"><i style="width:10%;background:var(--green)"></i></div><span>10%</span></div><div class="foot"><span class="av" style="background:var(--marigold-tint);color:var(--marigold-t)">DO</span><span class="date">Jan 15, 2027</span></div></article>
+        <div class="add"><svg class="i"><use href="#i-plus"/></svg>Add deal</div>
+      </div>
+      <div class="col">
+        <div class="col-h" style="background:var(--marigold)"><div class="top">Qualified<span>3</span></div><div class="fig"><div>Value<b>$52,300</b></div><div>Expected<b>$13,075</b></div></div></div>
+        <article class="card late"><div class="row"><h4>Store rollout, phase 1</h4><span class="tag">Late</span></div><p class="org">Pepper &amp; Pine</p><p class="val">$24,500</p><div class="meter"><div class="tr"><i style="width:25%;background:var(--marigold)"></i></div><span>25%</span></div><div class="foot"><span class="av" style="background:var(--coral-tint);color:var(--coral-t)">PS</span><span class="date">Dec 1, 2026</span></div></article>
+        <article class="card"><h4>Annual support plan</h4><p class="org">Halden Engineering</p><p class="val">$18,000</p><div class="meter"><div class="tr"><i style="width:25%;background:var(--marigold)"></i></div><span>25%</span></div><div class="foot"><span class="av" style="background:var(--cerulean-tint);color:var(--cerulean-t)">MH</span><span class="date">Jan 20, 2027</span></div></article>
+        <article class="card"><h4>Training package</h4><p class="org">Orla Schools Trust</p><p class="val">$9,800</p><div class="meter"><div class="tr"><i style="width:25%;background:var(--marigold)"></i></div><span>25%</span></div><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">OP</span><span class="date">Feb 3, 2027</span></div></article>
+        <div class="add"><svg class="i"><use href="#i-plus"/></svg>Add deal</div>
+      </div>
+      <div class="col">
+        <div class="col-h" style="background:var(--coral)"><div class="top">Proposal<span>3</span></div><div class="fig"><div>Value<b>$92,500</b></div><div>Expected<b>$46,250</b></div></div></div>
+        <article class="card"><h4>Warehouse scanners</h4><p class="org">Kestrel Logistics</p><p class="val">$42,000</p><div class="meter"><div class="tr"><i style="width:50%;background:var(--coral)"></i></div><span>50%</span></div><div class="foot"><span class="av" style="background:var(--marigold-tint);color:var(--marigold-t)">DO</span><span class="date">Dec 19, 2026</span></div></article>
+        <article class="card"><h4>Patient portal</h4><p class="org">Brightwater Clinics</p><p class="val">$36,000</p><div class="meter"><div class="tr"><i style="width:50%;background:var(--coral)"></i></div><span>50%</span></div><div class="foot"><span class="av" style="background:var(--cerulean-tint);color:var(--cerulean-t)">LO</span><span class="date">Jan 9, 2027</span></div></article>
+        <article class="card late"><div class="row"><h4>Brand refresh</h4><span class="tag">Late</span></div><p class="org">Marlow Studio</p><p class="val">$14,500</p><div class="meter"><div class="tr"><i style="width:50%;background:var(--coral)"></i></div><span>50%</span></div><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">TB</span><span class="date">Nov 28, 2026</span></div></article>
+        <div class="add"><svg class="i"><use href="#i-plus"/></svg>Add deal</div>
+      </div>
+      <div class="col">
+        <div class="col-h" style="background:var(--cerulean);color:#fff"><div class="top">Negotiation<span style="background:rgba(255,255,255,.2)">2</span></div><div class="fig"><div>Value<b>$95,000</b></div><div>Expected<b>$71,250</b></div></div></div>
+        <article class="card"><h4>Three-year renewal</h4><p class="org">Halden Engineering</p><p class="val">$64,000</p><div class="meter"><div class="tr"><i style="width:75%;background:var(--cerulean)"></i></div><span>75%</span></div><div class="foot"><span class="av" style="background:var(--cerulean-tint);color:var(--cerulean-t)">MH</span><span class="date">Dec 12, 2026</span></div></article>
+        <div class="placeholder"></div>
+        <div class="add"><svg class="i"><use href="#i-plus"/></svg>Add deal</div>
+      </div>
+      <div class="col">
+        <div class="col-h" style="background:var(--ink);color:#fff"><div class="top">Won<span style="background:rgba(255,255,255,.2)">2</span></div><div class="fig"><div>Closed<b>$37,000</b></div><div>&nbsp;</div></div></div>
+        <div class="drop">Drop to mark as won<small>Probability becomes 100% and the close date becomes today.</small></div>
+        <article class="card closed"><h4>Data migration</h4><p class="org">Orla Schools Trust</p><p class="val">$22,000</p><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">OP</span><span class="date">Won Dec 2</span></div></article>
+        <article class="card closed"><h4>Consulting retainer</h4><p class="org">Marlow Studio</p><p class="val">$15,000</p><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">TB</span><span class="date">Won Nov 26</span></div></article>
+      </div>
+      <div class="col">
+        <div class="col-h" style="background:var(--mist)"><div class="top">Lost<span>1</span></div><div class="fig"><div>Closed<b>$11,000</b></div><div>&nbsp;</div></div></div>
+        <article class="card closed"><h4>Point-of-sale upgrade</h4><p class="org">Northwind Bakery</p><p class="val">$11,000</p><div class="foot"><span class="av" style="background:var(--green-tint);color:var(--green-t)">AR</span><span class="date">Lost Nov 20</span></div></article>
+      </div>
+
+      <article class="card ghost" style="left:946px;top:190px"><h4>Multi-site licence</h4><p class="org">Pepper &amp; Pine</p><p class="val">$31,000</p><div class="meter"><div class="tr"><i style="width:75%;background:var(--cerulean)"></i></div><span>75%</span></div><div class="foot"><span class="av" style="background:var(--coral-tint);color:var(--coral-t)">PS</span><span class="date">Dec 22, 2026</span></div></article>
+    </div>
+  </main>
+</div>
+
+<script src="charts.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    lineChart(document.getElementById('line'), {
+      values: MOCK.revenue, labels: MOCK.months, max: 50000, ticks: 5, yfmt: fmtK,
+      stroke: '#073B4C', area: 'rgba(6,214,160,.22)', dots: true, dotFill: '#06D6A0', highlight: 9, partialLast: true,
+      calloutFill: '#06D6A0', calloutText: '#073B4C', pad: { t: 52 },
+    });
+    barChart(document.getElementById('bars'), {
+      values: MOCK.won, labels: MOCK.months, max: 8, ticks: 4, yfmt: (v) => v,
+      color: '#06D6A0', valueLabels: true, maxBar: 26, pad: { l: 26, r: 8 },
+    });
+    document.body.dataset.ready = '1';
+  });
+</script>
+</body>
+</html>

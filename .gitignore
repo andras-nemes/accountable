@@ -77,3 +77,7 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Accountable's data and walkthrough recordings
+data/
+docs/walkthrough/*.webm

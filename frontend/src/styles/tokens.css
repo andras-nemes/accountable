@@ -1,0 +1,63 @@
+/* Accountable brand tokens. See docs/spec.md, "Look and feel". */
+:root {
+  /* Ink */
+  --ink: #073b4c;
+  --muted: #4e6b75;
+  --mist: #cdd8db;
+  --placeholder: #5f7a83;
+
+  /* Surfaces */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --line: #e3eaec;
+
+  /* Brand colours */
+  --green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --grey: #9db0b6;
+
+  /* Shades for small text on white (each meets 4.5:1) */
+  --green-t: #047a5c;
+  --marigold-t: #8c5e00;
+  --coral-t: #a8452a;
+  --cerulean-t: #0b6a8a;
+  --raspberry-t: #c21e4a;
+
+  /* Tints for badges and backgrounds */
+  --green-tint: #d3f7ec;
+  --marigold-tint: #fff0cc;
+  --coral-tint: #fde2d9;
+  --cerulean-tint: #d4ebf3;
+  --raspberry-tint: #fde4ea;
+  --grey-tint: #e6ecee;
+
+  /* On Midnight surfaces */
+  --green-light: #7af0d0;
+  --cerulean-light: #3fb6dd;
+  --raspberry-light: #ff9db4;
+
+  /* Fonts */
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Shape and spacing */
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --radius-xl: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+
+  /* Focus ring: Cerulean, 3px */
+  --focus: 0 0 0 3px var(--cerulean);
+}
