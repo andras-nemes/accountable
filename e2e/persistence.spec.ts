@@ -12,7 +12,16 @@ test.beforeAll(async () => {
 })
 const env = workerEnv()
 
-const restart = (): Promise<ChildProcess> => startBackend(PORT)
+/** Every backend a test starts, so one left running by a failed test is still stopped. */
+const running: ChildProcess[] = []
+async function restart(): Promise<ChildProcess> {
+  const server = await startBackend(PORT)
+  running.push(server)
+  return server
+}
+test.afterEach(async () => {
+  await Promise.all(running.splice(0).map(stop))
+})
 
 test('changes are still there after the backend restarts', async () => {
   let server = await restart()

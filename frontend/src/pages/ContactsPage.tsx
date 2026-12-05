@@ -19,6 +19,17 @@ const FILTERS: { value: ContactStatus | ''; label: string }[] = [
   { value: 'customer', label: 'Customer' },
 ]
 
+/** The header's count: "40 in all", "1 lead", "12 leads", "5 qualified", "1 customer". */
+export function countLabel(total: number, status: ContactStatus | ''): string {
+  const words: Record<ContactStatus | '', [string, string]> = {
+    '': ['in all', 'in all'],
+    lead: ['lead', 'leads'],
+    qualified: ['qualified', 'qualified'],
+    customer: ['customer', 'customers'],
+  }
+  return `${formatNumber(total)} ${words[status][total === 1 ? 0 : 1]}`
+}
+
 export function ContactsPage() {
   const table = useTableState({ id: 'name', order: 'asc' })
   const [status, setStatus] = useState<ContactStatus | ''>('')
@@ -62,7 +73,7 @@ export function ContactsPage() {
     <>
       <PageHeader
         title="Contacts"
-        sub={query.data ? `${formatNumber(query.data.total)} ${status ? FILTERS.find((f) => f.value === status)!.label.toLowerCase() + 's' : 'in all'}` : undefined}
+        sub={query.data ? countLabel(query.data.total, status) : undefined}
         actions={
           <button type="button" className="btn header-primary" onClick={() => setDialog({ mode: 'add' })}>
             <Icon name="plus" small />

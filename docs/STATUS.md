@@ -2,6 +2,59 @@
 
 The MVP in `docs/plan.md` is built, phases 0 to 9. Every test in the plan's Proof section passes. It's waiting for the product owner to review the walkthrough and sign it off.
 
+## Where things stand (handover, December 5, 2026)
+
+Read this first when picking the work up in a new session.
+
+**The code.**
+- Everything is on the branch `accountable-mvp`, in two commits on top of `main`: the MVP with the first review's fixes, then the round 2 and 3 fixes and these notes.
+- Nothing is pushed and there's no pull request. `main` is unchanged.
+
+**The state.**
+- The MVP is complete. It has had a review against `docs/REVIEW.md` and two more bug hunts; every finding is fixed and listed under "Review findings" below.
+- `npm test` passes in about 2¼ minutes: 172 pytest, 128 Vitest and 59 Playwright tests.
+
+**Waiting on people, not code.**
+1. The product owner signs off the walkthrough screenshots in `docs/walkthrough/` (success criterion 10).
+2. Someone uses it end to end in Chrome by hand and checks each screen against mockup 3 and the brand.
+3. Someone runs `npm run dev` and `npm test` on a Mac or Linux. So far they've only run on Windows.
+
+**Where the important code is.**
+
+| Area | Files |
+|---|---|
+| Stage rules: probability, close date, customer, the stage-change record | `backend/accountable/stages.py`, `backend/accountable/repo/deals.py` |
+| The pipeline board, and which 50 Won or Lost deals it shows | `backend/accountable/repo/pipeline.py` |
+| Dashboard figures, one function each | `backend/accountable/repo/dashboard.py` |
+| Field rules, in two copies kept in step by `testdata/` | `backend/accountable/schemas.py`, `frontend/src/lib/validation.ts` |
+| Optimistic pipeline moves, and putting the card back on failure | `frontend/src/features/pipeline/useMoveDeal.ts`, `Board.tsx` |
+| Tables: search, sort, paging | `frontend/src/components/DataTable.tsx`, `backend/accountable/listing.py` |
+| End-to-end test servers, one set per worker | `e2e/fixtures.ts`, `e2e/globalSetup.ts`, `playwright.config.ts` |
+
+**Decided during the build, not written in the spec.**
+- **`today` is required** on every endpoint whose answer depends on the date, and a request without it gets a 422. The endpoints are: the deals list, one organization, one contact or one deal, creating, editing or moving a deal, the pipeline and the dashboard. The frontend sends it from `lib/today.ts`.
+- **A deal created or edited into Won or Lost with no close date gets today's.** A date that's given is kept.
+- **Probability:** left out of a new deal, it's the stage's usual value. Sent blank or null, it's refused with "Enter a probability".
+- **The Won and Lost columns** show the 50 deals that most recently changed stage, in their dropped order.
+- **A record address that isn't an id**, such as `/deals/abc`, shows "Not found" without asking the backend.
+
+**Pitfalls.**
+- **Windows and `uv run`.** Stopping `uv run` doesn't stop the Python it started. The end-to-end tests therefore start `.venv`'s Python directly and stop servers with `taskkill /T`. Python processes listening on ports 8800–8900 or 9300–9420 are left-over test backends and are safe to stop.
+- **More than one `vite preview` per project** needs `--bypass-lock`. The test fixtures pass it.
+- **Every Playwright run rewrites the screenshots** in `docs/walkthrough/`, so git shows changed PNGs after `npm test`. Commit them only when the walkthrough has really changed.
+- **The speed tests are skipped by Playwright when any other end-to-end test fails**, because they run after the rest. A failing run doesn't say anything about speed.
+- **Vitest runs with `isolate: false`**, so a test must not leave global state behind. Tests of plain functions start with `// @vitest-environment node` on a line of its own; any text after it on that line breaks the directive.
+- **Git on Windows warns "LF will be replaced by CRLF".** That's its line-ending setting at work and harmless.
+- **There are no migrations.** `create_all` doesn't change existing tables, so a schema change needs `npm run seed` until Alembic comes in with Supabase.
+- **Leave `README.md` alone.** It's the course's guide.
+
+**Known, left as it is.**
+- The deal value field accepts digits only, so "12,500" and "$12,500" are refused. That follows the spec's whole-dollar rule. Accepting them would mean reading numbers in the browser's own format, where `12.500` means twelve thousand five hundred in German.
+
+**If there's time for more test speed.**
+- The table tests in `test_listing.py` build the same records for each of about 40 cases. Sharing them per module would save about 2 seconds.
+- Each end-to-end reseed starts a new Python process, about 0.6 seconds each and about 30 per run, spread across the workers.
+
 ## Install
 
 You need, once:
@@ -38,6 +91,7 @@ The first start creates `data/accountable.db` and fills it with the sample data.
 | `npm run seed -- --large` | Loads the performance data instead: about 5,000 contacts, 2,000 deals and 20,000 activities. |
 | `npm run seed -- --today 2026-12-05` | Dates the sample data from another day. |
 | `npm run test:backend`, `test:frontend`, `test:e2e` | One kind of test only. |
+| `E2E_WORKERS=2 npm run test:e2e` | The end-to-end tests with a set number of workers. |
 
 Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 
@@ -54,37 +108,45 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Phase 8, accessibility, speed and the look.** axe finds no WCAG 2.1 AA problems on any screen, dialog or menu; everything works from the keyboard; the speed targets are met with the large data; the app works offline with its fonts.
 - **Compared with mockup 3** using Playwright screenshots, in `docs/mockup-comparison/` (the mockup, and the app before and after). Fixed: the header search on the dashboard ("Search organizations, contacts and deals") and pipeline ("Find a deal"), the best-month callout and flat fill on the revenue chart, equal-height lower dashboard panels with compact follow-ups, full-height pipeline columns with "Add deal" under the cards, and the card menu button shown only on hover or focus.
 - **Phase 9, docs and walkthrough.** This file, the Commands section in `AGENTS.md`, and the walkthrough screenshots in `docs/walkthrough/`.
+- **Review and two bug hunts**, with every finding fixed. See "Review findings" below.
+- **Faster tests.** `npm test` takes about 2¼ minutes, down from about 4¼. See "How long the tests take".
 
 ## Tests
 
 - **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
-- **Frontend (Vitest), 127 tests** beside the code they test.
-- **End to end (Playwright with Chrome), 59 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. The frontend is built once for the run (`e2e/globalSetup.ts`). Spec files then run in parallel: each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order. The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure; if an earlier test fails, Playwright skips them. `E2E_WORKERS=2 npm run test:e2e` sets the number of workers, by default half the CPU cores plus one, at most 6.
+- **Frontend (Vitest), 128 tests** beside the code they test.
+- **End to end (Playwright with Chrome), 59 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
+  - The frontend is built once for the run (`e2e/globalSetup.ts`).
+  - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
+  - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
+  - The number of workers is half the CPU cores plus one, at most 6, unless `E2E_WORKERS` says otherwise.
 - `testdata/` holds the stage probabilities and field-rule cases that both the backend and frontend tests read, so the two copies of the rules can't drift apart.
-
-## Review findings, round 2 (December 5, 2026)
-
-A second bug hunt, mostly in the frontend. The backend held up: about 25 bad or unusual requests (bad ids, dates, values, websites, sorts, page sizes, malformed bodies) all came back with a clear field error and the right status. All three findings are fixed.
-
-1. **Deleting the last row on the last page of a table left an empty page.** The page number stayed put while the total shrank, so the table said "No deals yet. Add a deal…" with "Page 3 of 2" and "Showing 51–50 of 50". **Fixed:** `DataTable` goes back to the last page there is. Tests in `DataTable.test.tsx`; the new one fails without the fix.
-2. **A record address that isn't a number, such as `/deals/abc`, showed "Something went wrong: Enter a whole number"** and logged an error in the console, because the page asked the API for `/api/deals/NaN`. **Fixed:** the record pages check the id first and show "Not found", as for a deleted record, without asking the backend. Checked in `records.spec.ts`.
-3. **The organization page's "Added" date was the UTC date**, a day out in the evening west of UTC or the early morning east of it. The spec says times are shown in the browser's local time. **Fixed:** it's the local date.
 
 ## How long the tests take
 
-Sped up on December 5, 2026. On this laptop (8 cores), `npm test` went from about 4 minutes 15 seconds to about 2 and a half minutes (152 and 158 seconds in two runs):
+Sped up on December 5, 2026. On this laptop (8 cores), `npm test` went from about 4 minutes 15 seconds to about 2¼ minutes (133 and 136 seconds in the last two runs):
 
 | Suite | Before | After | What changed |
 |---|---|---|---|
-| Backend (pytest) | 13 s | 10–11 s | Each test copies an empty database made once per run, instead of creating the tables again. |
-| Frontend (Vitest) | 17 s | 10–13 s | Each worker reuses one jsdom page for its files (`isolate: false`), and tests of plain functions run in Node with no page (`@vitest-environment node`). |
-| End to end (Playwright) | 222 s | 131–133 s | Spec files run in parallel, each worker with its own servers and database. The keyboard tests check the focus in one trip to the browser per key press, not three. Searches wait for the search's answer, not a fixed 400 ms. |
+| Backend (pytest) | 13 s | 8–11 s | Each test copies an empty database made once per run, instead of creating the tables again. |
+| Frontend (Vitest) | 17 s | 7–13 s | Each worker reuses one jsdom page for its files (`isolate: false`), and tests of plain functions run in Node with no page (`@vitest-environment node`). |
+| End to end (Playwright) | 222 s | 117–133 s | Spec files run in parallel, each worker with its own servers and database. The keyboard tests check the focus in one trip to the browser per key press, not three. Searches wait for the search's answer, not a fixed 400 ms. |
 
-Also fixed on the way: stopping a test backend that was started with `uv run` left its Python server running on Windows. The tests now start the virtualenv's Python directly and stop the whole process tree. Tests that clicked or counted table rows could act on the loading row; they now wait for a record's row.
+Also fixed on the way:
+- Stopping a test backend that was started with `uv run` left its Python server running on Windows. The tests now start the virtualenv's Python directly and stop the whole process tree.
+- Tests that clicked or counted table rows could act on the loading row. They now wait for a record's row.
 
 ## Measured speed, with the large data
 
-Against the production build the end-to-end tests use: a table page, a sort or a search 70–250 ms (target 300), the dashboard about 450 ms (target 500), the pipeline with 526 cards about 500 ms (target 1 second). The API itself answers in 10–35 ms.
+Against the production build the end-to-end tests use:
+
+| Action | Measured | Target |
+|---|---|---|
+| A table page, a sort or a search | 70–170 ms | 300 ms |
+| The dashboard | 400–460 ms | 500 ms |
+| The pipeline, with 526 cards | 570–640 ms | 1 second |
+
+The API itself answers in 10–35 ms. The speed tests ask for the dashboard and the pipeline once before timing them, because each test worker's backend has only just started.
 
 `npm run dev` serves the development build, which is slower: on this laptop the first visit to the dashboard took about 550 ms and the pipeline 500–600 ms with the large data. Later visits are quicker. With the normal sample data everything is instant.
 
@@ -94,30 +156,52 @@ Against the production build the end-to-end tests use: a table page, a sort or a
 - **Follow-ups on the dashboard** have a checkbox beside each one (the spec asks for it; the mockup leaves it out).
 - **Rail labels** say "Organizations", not "Orgs", as the spec decided.
 - **The end-to-end tests run a production build** (`vite build` then `vite preview`), not the development server. It's what the speed targets are measured on, and it type-checks the frontend on every `npm test`.
+- **The end-to-end tests run in parallel**, with servers per worker started by `e2e/fixtures.ts`. The plan had one pair of servers started by `playwright.config.ts`.
 - **Form pickers** load their lists from `GET /api/options/{kind}`, an endpoint the spec's list doesn't name.
 - **httpx2** replaces httpx for FastAPI's TestClient, which now asks for it.
 - The query hooks are in one file, `frontend/src/api/queries.ts`, rather than one file per resource.
 
-## Review findings (December 5, 2026)
+## Review findings
 
-A review against `docs/REVIEW.md` found these. All four are fixed, with tests, and `npm test` passes.
+### Round 1: review against `docs/REVIEW.md` (December 5, 2026)
 
-### Important
+All four findings are fixed, with tests.
+
+**Important**
 
 1. **A deal added with "Add deal" in the Won or Lost column got no close date.** The quick-add form sends `close_date: null`, and `create_deal` kept that null instead of applying the rule that Won or Lost sets the close date to today. The deal then never counted in revenue won, deals won or the win rate. Breaks spec rule 2 and criterion 4.
    - **Fixed:** a deal created in Won or Lost with no close date gets today's. An edit that moves a deal to Won or Lost with the close date left empty gets today's too. A date given is always kept, and can still be changed afterwards. Tests: `test_quick_add_in_won_gets_todays_close_date`, `test_an_edit_to_won_with_no_close_date_gets_today`.
 2. **A deal dragged into Won or Lost below the 50 cards shown vanished from the board.** The board picked the 50 closed cards by position, assuming position meant "closed most recently", but a drag keeps the card where it's dropped. Dropped after the 50th card, the deal landed in the hidden "more" count. Breaks decision 3. Only shows with more than 50 deals in the column, as with the large data.
    - **Fixed:** `repo/pipeline.py` now picks the 50 by when each deal last changed stage, then shows them in position order. A deal just closed is always on the board, and it stays where it was dropped. Tests: `test_a_deal_dropped_below_the_50_shown_stays_on_the_board`, and `test_won_and_lost_show_50_with_full_totals` now checks it's the 50 closed most recently.
 
-### Minor
+**Minor**
 
 3. **Probability could be left blank.** The spec marks it required, but the form and the API accepted a blank, and a blank on an edit quietly reset it to the stage's usual value.
    - **Fixed:** a blank or null probability is refused with "Enter a probability", in the form and the API. Left out altogether, as the quick-add form does, a new deal still takes its stage's usual probability. New cases in `testdata/validation_cases.json` keep the backend and frontend in step.
 4. **The backend guessed "today".** When a request left `today` out, the backend used the server's date, though the spec says it never guesses. The header search called `/api/deals` without it.
    - **Fixed:** the endpoints that need `today` refuse a request without it (422, "Send today's date as YYYY-MM-DD"), and the header search sends it. Test: `test_today_is_required_where_it_matters`.
 
+### Round 2: bug hunt (December 5, 2026)
+
+Mostly in the frontend. The backend held up: about 25 bad or unusual requests (bad ids, dates, values, websites, sorts, page sizes, malformed bodies) all came back with a clear field error and the right status. All three findings are fixed.
+
+1. **Deleting the last row on the last page of a table left an empty page.** The page number stayed put while the total shrank, so the table said "No deals yet. Add a deal…" with "Page 3 of 2" and "Showing 51–50 of 50". **Fixed:** `DataTable` goes back to the last page there is. Tests in `DataTable.test.tsx`; the new one fails without the fix.
+2. **A record address that isn't a number, such as `/deals/abc`, showed "Something went wrong: Enter a whole number"** and logged an error in the console, because the page asked the API for `/api/deals/NaN`. **Fixed:** the record pages check the id first and show "Not found", as for a deleted record, without asking the backend. Checked in `records.spec.ts`.
+3. **The organization page's "Added" date was the UTC date**, a day out in the evening west of UTC or the early morning east of it. The spec says times are shown in the browser's local time. **Fixed:** it's the local date.
+
+### Round 3: bug hunt (December 5, 2026)
+
+Aimed at timing and state: optimistic pipeline moves while the board is refetching, repeated month labels in the charts, deletes and caching, and the parallel test setup. All three findings are fixed.
+
+1. **The Contacts header counted in broken English.** With the status filter on, it added an "s" to the label, so it said "5 qualifieds", and "1 leads" for a single lead. **Fixed:** "12 leads", "1 lead", "5 qualified", "1 customer". Test: `pages/ContactsPage.test.ts`.
+2. **A test worker whose frontend failed to start left its backend running.** **Fixed:** the worker's servers are stopped in a `finally`, so they stop however the worker ends.
+3. **A failing persistence test left its restarted backend running.** **Fixed:** every backend those tests start is stopped after each test, pass or fail.
+
+Checked and fine: a card dropped while the board is refetching keeps its new place, because TanStack Query (5.108) restores the cache before the moved board is written, not after it. The deals-won chart's repeated one-letter month labels don't mix up its bars or tooltips.
+
 ## Next
 
 1. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
 2. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
 3. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.
+4. When it's signed off: push `accountable-mvp` and open a pull request into `main`.

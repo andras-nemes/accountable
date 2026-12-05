@@ -124,10 +124,15 @@ export const test = base.extend<
       reseed()
       const apiPort = await workerPort(8800)
       const api = await startBackend(apiPort)
-      const webPort = await workerPort(5300)
-      const web = await startFrontend(webPort, apiPort)
-      await use({ web: `http://127.0.0.1:${webPort}`, api: `http://127.0.0.1:${apiPort}` })
-      await Promise.all([stop(web), stop(api)])
+      let web: ChildProcess | undefined
+      try {
+        const webPort = await workerPort(5300)
+        web = await startFrontend(webPort, apiPort)
+        await use({ web: `http://127.0.0.1:${webPort}`, api: `http://127.0.0.1:${apiPort}` })
+      } finally {
+        // Stopped even when the frontend didn't start, so no server outlives the run.
+        await Promise.all([web && stop(web), stop(api)])
+      }
     },
     { scope: 'worker', auto: true, timeout: 120_000 },
   ],
