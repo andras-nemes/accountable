@@ -26,7 +26,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 ### Not in Accountable yet
 
-Sign-in, user accounts or several users sharing the same data; a record of who did what; making it available beyond the computer it runs on; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+Sign-in, user accounts or several users sharing the same data; a record of who did what; making it available beyond the computer it runs on; following the device's own dark mode setting; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Records
 
@@ -269,7 +269,42 @@ The look follows Accountable's brand guidelines, which take priority over any ge
   - The page header's main button is Midnight with white text.
   - A form's main action, such as Add or Save, is Sea Green with Midnight text.
   - Other buttons are white or `#F0F4F5` with Midnight text.
-- **Light mode only**, for laptop and desktop screens 1280px wide and up.
+- **Screens:** laptop and desktop screens 1280px wide and up.
+
+Everything above is light mode, the default.
+
+### Dark mode
+
+Dark mode uses the brand skill's dark surfaces and the same fonts, shapes and stage order. Each colour below meets the same contrast rules as light mode (WCAG 2.1 AA) on the surface it's used on.
+
+- **Surfaces:** page background `#04232E`, with black (`#000000`) panels and cards. Panels keep their rounding, with no outline.
+- **Ink:**
+  - Sea Mist `#CDD8DB` for text (14.4:1 on black).
+  - `#8FA5AC` for secondary text (8.2:1 on black, 6.3:1 on the page).
+- **Small text in brand colours:** lighter shades, as the brand skill asks for dark surfaces. Each meets 4.5:1 on black, on the page background and on Midnight:
+
+  | Colour | Shade on dark |
+  |---|---|
+  | Sea Green | `#06D6A0` |
+  | Marigold | `#FFC145` |
+  | Coral | `#F78C6B` |
+  | Cerulean | `#3FB6DD` |
+  | Raspberry | `#FF9DB4` |
+
+  Badges use dark tints of the same colours, with their text in these shades at 4.5:1 or more.
+- **What is Midnight in light mode:**
+  - The dashboard's top panel and the pipeline's summary bar stay Midnight, which stands out from the dark page as a lifted panel, with Sea Mist text (8.3:1).
+  - The page header's main button is Sea Mist with Midnight text (8.3:1).
+  - Won is Sea Mist, and Lost is a dimmer grey, `#5F7A83`, so the two stay apart (3.1:1 between them, and at least 4.6:1 each on black). The other stage colours stay as they are.
+- **Everything follows the mode:** tables, forms, menus, dialogs and their backdrop, toasts and other messages, loading placeholders, late cards (tinted Raspberry), and the charts' lines, bars, labels and grid lines.
+- **The focus ring** stays Cerulean, 3px (5.3:1 on black, 4.1:1 on the page).
+
+### Light and dark mode
+
+- A toggle at the foot of the icon rail, under the five sections, switches between the two modes. It's on every page, in the same place. Like the section links, it shows an icon with its name underneath: a moon and "Dark mode" in light mode, a sun and "Light mode" in dark mode. Its name says which mode it switches to.
+- Light mode is the default.
+- The choice is remembered in the browser (its local storage), so it's still there after a reload and after Accountable restarts. It's applied before the page draws, so dark mode never shows a flash of light mode first. Another browser starts in light mode.
+- Accountable doesn't follow the device's own dark mode setting.
 
 ### Layout
 
@@ -277,7 +312,7 @@ The layout follows mockup 3, the icon rail (`docs/mockups/mockup-3-rail.html` an
 
 **Frame:**
 
-- A white icon rail on the left, with each section's icon and its full name underneath. The rail says "Organizations", not the mockup's "Orgs", so the accessible name matches the visible text.
+- A white icon rail on the left (black in dark mode), with each section's icon and its full name underneath. The rail says "Organizations", not the mockup's "Orgs", so the accessible name matches the visible text. The light and dark mode toggle sits at its foot.
 - A page header holding the page title and the short date, search, and the page's buttons.
 
 **Dashboard, top to bottom:**
@@ -320,7 +355,8 @@ Plain business English, short labels, no jargon and no exclamation marks:
 - There's a "Skip to content" link.
 - Dialogs hold the focus while they're open, close with Escape, and give the focus back to where it was.
 - Every form field has a visible label, and its error is linked to it for screen readers.
-- Text and controls meet WCAG 2.1 AA contrast.
+- Text and controls meet WCAG 2.1 AA contrast, in light mode and in dark mode.
+- The mode toggle is a button like any other: reachable with Tab, used with Enter or Space, and named after the mode it switches to.
 - A card's late or overdue state is shown in words as well as colour.
 - Charts have text alternatives, as above.
 
@@ -337,6 +373,7 @@ Plain business English, short labels, no jargon and no exclamation marks:
 - **Backend:** FastAPI on Python 3.12, in `backend/accountable/`. It keeps the data in SQLite with SQLAlchemy Core, with no raw SQL.
 - **Data:** the database file lives in `data/`, which git ignores (`ACCOUNTABLE_DB`, default `data/accountable.db`). The tests use databases of their own.
 - **One command:** `npm run dev` starts both, and prints the address to open.
+- **Colours:** every colour is a token in one place, `frontend/src/styles/tokens.css`. Dark mode gives the same tokens their dark values under one selector on the page's root element, and the components and charts use only the tokens, with no colours of their own. Light and dark mode need no extra library.
 
 ### Libraries
 
@@ -420,7 +457,8 @@ With the large data (about 5,000 contacts, 2,000 deals and 20,000 activities), o
   - A walkthrough of every section and action, saving a screenshot of each screen to `docs/walkthrough/`.
   - Changes still there after a refresh and after a restart.
   - Keyboard-only use, including moving a deal between stages.
-  - An automated contrast and accessibility check (axe) on each screen.
+  - The mode toggle: it switches every section to dark mode and back, and the choice is still there after a reload.
+  - An automated contrast and accessibility check (axe) on each screen, in light mode and in dark mode.
   - Every screen loading with the brand fonts with no internet connection.
   - The response times above with the large data.
   - No errors in the browser's console.
