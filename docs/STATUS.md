@@ -47,6 +47,7 @@ Read this first when picking the work up in a new session.
 - **Leave `README.md` alone.** It's the course's guide.
 - **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
+- **The Stop hook adds about 50 seconds to the end of each turn**, even a turn that only answered a question.
 - **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
 
 **Known, left as it is.**
@@ -71,6 +72,8 @@ Then, in this folder:
 npm install
 uv sync
 ```
+
+`npm install` also installs the git pre-commit hook (lefthook). It refuses every commit while gitleaks isn't installed, and says how to install it.
 
 `uv sync` downloads Python 3.12 the first time, so it needs the internet once. After that, nothing does.
 
@@ -151,6 +154,20 @@ What the checks changed when they came in:
 - **React rules.** The table's search uses `useEffectEvent`, the dialogs remember the focus in a layout effect, and the follow-up box follows its saved value without an effect.
 - **Accessibility rules.** The header search listens for keys on the box and the result links, not on a `div`. The quick add form catches Escape on an inner `role="presentation"` element, as jsx-a11y suggests. The pipeline card's handle states `role="button"` and `tabIndex={0}`, which dnd-kit already gave it.
 - **TRY004** ("raise TypeError for a wrong type"): a TypeError in a Pydantic validator would answer 500, so the three wrong-type checks in `schemas.py` raise Pydantic's own `PydanticCustomError`. The rule stays on, as the product owner chose.
+
+## Hooks
+
+| Hook | What it does | Where |
+|---|---|---|
+| Git pre-commit | Formats the staged files (Prettier, ruff format and import order) and adds the fixes to the commit, then ESLint and ruff check, tsc and ty, and gitleaks on the staged changes, in that order, stopping at the first failure. No tests. About 15 seconds. | `lefthook.yml`, installed by `npm install` |
+| Claude Code, turn ends (Stop) | Runs `npm run check:quick`, about 50 seconds. On a failure it stops the turn from ending and sends the failed steps' output back to Claude. When Claude is already carrying on because of it (`stop_hook_active`), it lets the turn end, so it can't loop. | `.claude/hooks/check-on-stop.mjs`, in `.claude/settings.json` |
+| Claude Code, before a tool (PreToolUse) | Refuses Edit, Write, MultiEdit and NotebookEdit on any file named `.env`, and any Bash or PowerShell command that names `.env`, even to read it, because a shell command can't be reliably told apart as a read or a write. `.env.example` is allowed. | `.claude/hooks/protect-env.mjs`, in `.claude/settings.json` |
+
+How they were tested (December 6, 2026):
+
+- **Pre-commit:** misformatted staged TypeScript and Python came out formatted, with imports sorted, in the index. A real `git commit` with an ESLint error stopped at ESLint, and one with a fake GitHub token stopped at gitleaks; neither made a commit. With gitleaks off the PATH, the hook prints how to install it and fails.
+- **Stop:** run with a sample Stop input. With a lint error and a misformatted Python file it exited 2 with the three failed steps and their errors. With a clean tree it exited 0. With `stop_hook_active: true` it exited 0 at once, in about 0.1 seconds.
+- **.env:** 16 sample tool calls, 10 blocked and 6 allowed as expected. Live in a Claude Code session, a Write and a shell command to a `.env` in a scratch folder were both refused.
 
 ## How long the tests take
 

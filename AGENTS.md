@@ -25,3 +25,9 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run format`: fixes the formatting (Prettier, ruff format, and ruff's import order)
 - Run `npm run check` before calling a piece of work done, and fix what it finds until it passes. Don't loosen a rule, a limit or the coverage target to make it pass: if a rule doesn't suit the project, ask first
 - `npm run seed`: resets the data to the sample data (`-- --large` for the performance data, `-- --today YYYY-MM-DD` to date it from another day)
+
+## Hooks
+
+- **Git pre-commit (lefthook, `lefthook.yml`):** formats the staged files and adds the fixes to the commit, then runs ESLint, ruff check, tsc, ty and gitleaks on the staged changes. No tests, so it takes about 15 seconds. `npm install` installs it
+- **Claude Code, when a turn ends (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick`. If it fails, the turn doesn't end: what failed comes back to fix. It blocks once, then lets the turn end, so it can't loop
+- **Claude Code, before a tool runs (`.claude/hooks/protect-env.mjs`):** refuses any edit to a `.env` file, and any shell command that names `.env`. The person who owns the secrets changes `.env` themselves
