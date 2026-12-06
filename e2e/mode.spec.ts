@@ -35,6 +35,7 @@ async function expectMode(page: Page, mode: 'light' | 'dark') {
 
 async function snap(page: Page, name: string) {
   await page.waitForLoadState('networkidle')
+  await page.mouse.move(0, 0) // off the toggle just clicked, so it isn't shown hovered
   await page.waitForTimeout(250) // let the charts finish drawing
   await page.screenshot({ path: `docs/changes/dark-mode/${name}.png`, fullPage: true })
 }
