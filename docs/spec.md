@@ -466,6 +466,7 @@ With the large data (about 5,000 contacts, 2,000 deals and 20,000 activities), o
   - Keyboard-only use, including moving a deal between stages.
   - The mode toggle: it switches every section to dark mode and back, and the choice is still there after a reload.
   - An automated contrast and accessibility check (axe) on each screen, in light mode and in dark mode.
+  - Every section fitting a 1280px screen with the large data, in both modes, and long names, websites and emails wrapping so every column, button and date stays in view.
   - Every screen loading with the brand fonts with no internet connection.
   - The response times above with the large data.
   - No errors in the browser's console.
