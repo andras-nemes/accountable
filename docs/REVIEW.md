@@ -6,7 +6,7 @@ Every change is reviewed against this policy before it merges. The reviewer repo
 
 Make a separate pass over every change for each of these:
 
-- **Bugs:** the code does what it's meant to, including when something goes wrong.
+- **Bugs:** the code does what it's meant to, including when something goes wrong. A change to a screen still fits a 1280px screen with the large data and with long names, websites and emails: `e2e/layout.spec.ts` checks the sections it lists, so a new screen needs adding to it.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and plan.md:** the change does what `docs/spec.md` and the current change's `docs/changes/<branch name>/plan.md` say, with nothing missing and nothing extra.
 - **Follows STANDARDS.md:** the code follows the coding standards in `docs/STANDARDS.md`.

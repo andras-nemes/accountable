@@ -118,7 +118,7 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Compared with mockup 3** using Playwright screenshots, in `docs/mockup-comparison/` (the mockup, and the app before and after). Fixed: the header search on the dashboard ("Search organizations, contacts and deals") and pipeline ("Find a deal"), the best-month callout and flat fill on the revenue chart, equal-height lower dashboard panels with compact follow-ups, full-height pipeline columns with "Add deal" under the cards, and the card menu button shown only on hover or focus.
 - **Phase 9, docs and walkthrough.** This file, the Commands section in `AGENTS.md`, and the walkthrough screenshots in `docs/walkthrough/`.
 - **Review and two bug hunts**, with every finding fixed. See "Review findings" below.
-- **Faster tests.** `npm test` takes about 2¼ minutes, down from about 4¼. See "How long the tests take".
+- **Faster tests (December 5, 2026).** `npm test` went from about 4¼ minutes to about 2¼. It has grown since; see "How long the tests take".
 - **Checks (December 6, 2026).** `npm run check`, `npm run check:quick` and `npm run format`, and unit test coverage of at least 80% in `npm test`. See "Checks".
 - **Dark mode (December 6, 2026, branch `dark-mode`).** Built to `docs/changes/dark-mode/plan.md`, phases 0 to 5, and every test in its Proof section passes. See "Dark mode" below.
 
@@ -128,7 +128,7 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Light mode is unchanged.** Before any dark colour existed, every colour moved into a token, and the walkthrough screenshots came out pixel for pixel the same, apart from the clock times they show. Only the toggle is new.
 - **What guards it.** `styles/colours.test.ts` fails on any colour written outside `tokens.css`. `styles/tokens.test.ts` checks every text colour on its surface, in both modes, at 4.5:1. `e2e/accessibility.spec.ts` runs axe on every screen, dialog and menu in both modes. `e2e/mode.spec.ts` tests the toggle, the reload, the no-flash script (with the app's JavaScript blocked) and the charts, dialogs, menus and toasts.
 - **Decided in the build**, now in `docs/spec.md` too. Each stage has its own token for text on its bar (`--stage-<stage>-on-bar`), so Lost's is white in dark mode (Midnight on its `#5F7A83` would be 2.6:1). A toast is Sea Mist with Midnight text in dark mode, and an error toast keeps its white text on Raspberry in both modes. Raised surfaces (dialogs, menus, a dragged card) get a faint Sea Mist ring in dark mode instead of a shadow, which doesn't show on black. Pipeline columns are a shade lighter than the page, so the black cards stand out.
-- **Tests (December 6, 2026):** `npm run check` passes. 172 pytest, 374 Vitest (176 of them new for dark mode, most of them one contrast pair each) and 78 Playwright tests. Frontend coverage 87% of statements, 82% of branches.
+- **Tests.** `npm run check` passes. Dark mode added 177 frontend unit tests (most of them one contrast pair each) and 17 end-to-end tests; the counts are under "Tests".
 - **Review (December 6, 2026)**, against `docs/REVIEW.md`. Two Important findings, both fixed:
   1. Under `npm run dev`, the stylesheet loads with the app's script, so a stored dark mode could show a blank white page first. `index.html` now draws the dark page colour itself, and `lib/mode.test.ts` checks it matches the token. Checked against the development server with the app's script blocked: the page is dark.
   2. The dark-mode looks decided in the build (toasts, raised surfaces, columns, the chart's line and label) were only in this file. They're now in `docs/spec.md`.
@@ -138,9 +138,9 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 ## Tests
 
 - **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
-- **Frontend (Vitest), 374 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Frontend (Vitest), 375 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 78 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
+- **End to end (Playwright with Chrome), 81 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
@@ -200,6 +200,8 @@ Sped up on December 5, 2026. On this laptop (8 cores), `npm test` went from abou
 | Backend (pytest) | 13 s | 8–11 s | Each test copies an empty database made once per run, instead of creating the tables again. |
 | Frontend (Vitest) | 17 s | 7–13 s | Each worker reuses one jsdom page for its files (`isolate: false`), and tests of plain functions run in Node with no page (`@vitest-environment node`). |
 | End to end (Playwright) | 222 s | 117–133 s | Spec files run in parallel, each worker with its own servers and database. The keyboard tests check the focus in one trip to the browser per key press, not three. Searches wait for the search's answer, not a fixed 400 ms. |
+
+Since then dark mode and the layout tests took the end-to-end tests to 81, and they take about 3 minutes (177–200 seconds in the runs of December 6, 2026), so `npm test` takes about 3½ minutes.
 
 Also fixed on the way:
 - Stopping a test backend that was started with `uv run` left its Python server running on Windows. The tests now start the virtualenv's Python directly and stop the whole process tree.
@@ -267,6 +269,22 @@ Aimed at timing and state: optimistic pipeline moves while the board is refetchi
 3. **A failing persistence test left its restarted backend running.** **Fixed:** every backend those tests start is stopped after each test, pass or fail.
 
 Checked and fine: a card dropped while the board is refetching keeps its new place, because TanStack Query (5.108) restores the cache before the moved board is written, not after it. The deals-won chart's repeated one-letter month labels don't mix up its bars or tooltips.
+
+### Round 4: testing round after dark mode (December 6, 2026)
+
+`npm run check` passed before any change. Then a hunt for what the tests didn't cover, on a scratch database with the large data, at 1280px (the narrowest screen the spec supports) and 1440px, in both modes. All three findings are layout bugs from before dark mode, in both modes, and all are fixed in `global.css`:
+
+1. **The pipeline's column figures ran out of their columns** with the large data's totals: at 1280px "exp. $1,167,650" ran into the next column and "closed" stuck out of Won and Lost. **Fixed:** the expected revenue moves under the total when the two don't fit side by side.
+2. **A long website, email or name widened a table past its panel**, which hid its last columns and the row's Edit and Delete buttons. A real website such as `northernhighlandsrenewableenergycooperative.co.uk` has nowhere to break. **Fixed:** table text breaks inside a long word, and figures stay on one line. A long card name now wraps too, instead of being cut mid-word.
+3. **A follow-up with a long address in it pushed its date out of the panel** on the dashboard, and cut off its links. The recent activity list had the same layout. **Fixed:** the text column can shrink and long words break.
+
+Tests: `e2e/layout.spec.ts`, which fails without the fixes. With the sample data, every walkthrough and dark-mode screenshot is pixel for pixel the same as before, apart from the clock times they show, so the agreed look is unchanged.
+
+Harness improved after this round (`docs/IMPROVE.md`):
+- **Layout that breaks with big or long content** has now happened twice: the MVP fixed hidden text that stretched the page (the note in `global.css`), and this round found three more. A tool catches it now, `e2e/layout.spec.ts` in `npm test`, and `docs/REVIEW.md`'s Bugs pass says a new screen goes in it.
+- **Stale figures in this file** happened twice too: the dark mode review found old test counts in the handover, and this round the same counts needed changing in two places. `AGENTS.md` now says each figure goes in one place; the copies here are gone, and the test times are brought up to date.
+
+Checked and fine: hover states in dark mode keep 11:1 or better (rows, buttons, the rail, the toggle, "Add deal"); the dashboard fits 1280px with the large data's totals; the record pages wrap long names and emails.
 
 ## Next
 

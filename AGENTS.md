@@ -15,7 +15,7 @@ Only read the current change's folder, the one for the branch you're on. The oth
 
 When a change alters how Accountable behaves, update `docs/spec.md` in the same change so it still describes the whole product. That includes how it looks, and anything decided while building it: a decision written in `docs/STATUS.md` about how Accountable looks or behaves goes in `docs/spec.md` too, not only in STATUS.md
 
-Update `docs/STATUS.md` when you finish a piece of work
+Update `docs/STATUS.md` when you finish a piece of work. Give each figure, such as a test count or a time, in one place only (the counts are under "Tests"), so a copy elsewhere can't go stale
 
 ## Commands
 
