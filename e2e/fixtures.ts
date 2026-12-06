@@ -59,12 +59,17 @@ export async function workerPort(base: number): Promise<number> {
   throw new Error(`No free port from ${start}`)
 }
 
+/** Has it stopped? On Linux and Mac, a process ended by a signal has a signal code and no exit code. */
+function hasStopped(server: ChildProcess): boolean {
+  return server.exitCode !== null || server.signalCode !== null
+}
+
 /** Waits until a server's URL answers. Fails at once, with what it printed, if it stops. */
 async function waitFor(server: ChildProcess, url: string, seconds = 60) {
   let output = ''
   server.stderr?.on('data', (chunk) => (output += chunk))
   for (let i = 0; i < seconds * 10; i++) {
-    if (server.exitCode !== null) throw new Error(`The server for ${url} stopped:\n${output}`)
+    if (hasStopped(server)) throw new Error(`The server for ${url} stopped:\n${output}`)
     try {
       if ((await fetch(url)).ok) return
     } catch {
@@ -78,7 +83,7 @@ async function waitFor(server: ChildProcess, url: string, seconds = 60) {
 
 /** Stops a server and anything it started. */
 export async function stop(server: ChildProcess) {
-  if (server.exitCode !== null || server.pid === undefined) return
+  if (hasStopped(server) || server.pid === undefined) return
   const exited = new Promise((r) => server.once('exit', r))
   // On Windows, killing a process leaves its children running, so end the whole tree.
   if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' })

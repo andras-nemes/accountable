@@ -142,6 +142,8 @@ test('add, edit and delete records in each table with the keyboard, with the foc
   await page.keyboard.press('Enter')
   const ask = page.getByRole('alertdialog', { name: 'Delete Keyboard Deals 2?' })
   await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  // Delete is turned on once the question says what the delete will do, as a person would wait to read
+  await expect(ask.getByTestId('delete-consequence')).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(ask.getByRole('button', { name: 'Delete deal' })).toBeFocused()
   await page.keyboard.press('Enter')
