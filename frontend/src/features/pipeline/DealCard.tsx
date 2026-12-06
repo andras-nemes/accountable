@@ -79,6 +79,8 @@ export const DealCard = memo(function DealCard({
         className="card-handle"
         {...attributes}
         {...listeners}
+        role="button"
+        tabIndex={0}
         onClick={() => navigate(`/deals/${deal.id}`)}
         onKeyDown={(event) => {
           listeners?.onKeyDown?.(event)

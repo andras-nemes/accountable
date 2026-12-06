@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
-from accountable.repo import deals as repo, deletes, timeline
+from accountable.repo import deals as repo
+from accountable.repo import deletes, timeline
 from accountable.routers.deps import Db, Listing, Today
 from accountable.schemas import DealIn, DealMove, DealPatch
 

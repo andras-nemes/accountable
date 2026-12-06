@@ -36,7 +36,8 @@ export function DealPage() {
 
   if (id === null) return <RecordError section="Deals" to="/deals" error={NOT_A_RECORD} onRetry={() => {}} />
   if (query.isPending) return <RecordLoading section="Deals" to="/deals" />
-  if (query.isError) return <RecordError section="Deals" to="/deals" error={query.error} onRetry={() => query.refetch()} />
+  if (query.isError)
+    return <RecordError section="Deals" to="/deals" error={query.error} onRetry={() => query.refetch()} />
   const deal = query.data
   const today = localToday()
 
@@ -84,9 +85,24 @@ export function DealPage() {
                   <StageBadge stage={deal.stage} />
                 </span>,
               ],
-              ['Value', <span key="v" className="num">{formatMoney(deal.value)}</span>],
-              ['Probability', <span key="p" className="num">{formatProbability(deal.probability)}</span>],
-              ['Expected', <span key="e" className="num">{formatMoney(expectedRevenue(deal.value, deal.probability))}</span>],
+              [
+                'Value',
+                <span key="v" className="num">
+                  {formatMoney(deal.value)}
+                </span>,
+              ],
+              [
+                'Probability',
+                <span key="p" className="num">
+                  {formatProbability(deal.probability)}
+                </span>,
+              ],
+              [
+                'Expected',
+                <span key="e" className="num">
+                  {formatMoney(expectedRevenue(deal.value, deal.probability))}
+                </span>,
+              ],
               [
                 'Close date',
                 deal.close_date ? (
@@ -96,8 +112,16 @@ export function DealPage() {
                   </span>
                 ) : null,
               ],
-              ['Organization', deal.organization ? <Link to={`/organizations/${deal.organization.id}`}>{deal.organization.name}</Link> : null],
-              ['Main contact', deal.contact ? <Link to={`/contacts/${deal.contact.id}`}>{deal.contact.name}</Link> : null],
+              [
+                'Organization',
+                deal.organization ? (
+                  <Link to={`/organizations/${deal.organization.id}`}>{deal.organization.name}</Link>
+                ) : null,
+              ],
+              [
+                'Main contact',
+                deal.contact ? <Link to={`/contacts/${deal.contact.id}`}>{deal.contact.name}</Link> : null,
+              ],
             ]}
           />
           <div style={{ marginTop: 18 }}>

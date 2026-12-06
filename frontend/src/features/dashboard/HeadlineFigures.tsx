@@ -15,7 +15,8 @@ export function HeadlineFigures({ headline }: { headline: Dashboard['headline'] 
       </p>
       <p className="meta">
         <span>
-          <b data-testid="headline-open-count">{formatNumber(headline.open_count)}</b> open {headline.open_count === 1 ? 'deal' : 'deals'}
+          <b data-testid="headline-open-count">{formatNumber(headline.open_count)}</b> open{' '}
+          {headline.open_count === 1 ? 'deal' : 'deals'}
         </span>
         {headline.late_count > 0 && (
           <span className="late">

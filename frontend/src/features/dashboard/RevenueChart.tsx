@@ -1,4 +1,15 @@
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceDot,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import type { Dashboard } from '../../api/types'
 import { ChartFrame } from '../../components/ChartFrame'
 import { EmptyState } from '../../components/States'
@@ -27,15 +38,21 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
       <div className="figs">
         <div>
           <p className="k">Last 12 months</p>
-          <p className="v" data-testid="revenue-total">{formatMoney(revenue.total)}</p>
+          <p className="v" data-testid="revenue-total">
+            {formatMoney(revenue.total)}
+          </p>
         </div>
         <div>
           <p className="k">This month so far</p>
-          <p className="v" data-testid="revenue-this-month">{formatMoney(revenue.this_month)}</p>
+          <p className="v" data-testid="revenue-this-month">
+            {formatMoney(revenue.this_month)}
+          </p>
         </div>
         <div>
           <p className="k">Best month</p>
-          <p className="v" data-testid="revenue-best">{best ? formatMoney(best.value) : '–'}</p>
+          <p className="v" data-testid="revenue-best">
+            {best ? formatMoney(best.value) : '–'}
+          </p>
         </div>
       </div>
       {revenue.total === 0 ? (
@@ -51,7 +68,12 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data} margin={{ top: 12, right: 28, bottom: 0, left: 0 }} accessibilityLayer={false}>
                 <CartesianGrid stroke="#E3EAEC" vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                />
                 <YAxis
                   width={56}
                   domain={[0, (max: number) => Math.ceil((max * 1.25) / 1000) * 1000]}
@@ -62,12 +84,35 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                 />
                 <Tooltip
                   formatter={(v) => [formatMoney(Number(v)), 'Revenue won']}
-                  contentStyle={{ borderRadius: 10, border: 0, background: '#073B4C', color: '#fff', fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                  contentStyle={{
+                    borderRadius: 10,
+                    border: 0,
+                    background: '#073B4C',
+                    color: '#fff',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 12,
+                  }}
                   itemStyle={{ color: '#fff' }}
                   labelStyle={{ color: '#CDD8DB' }}
                 />
-                <Area type="monotone" dataKey="value" stroke="none" fill="#073B4C" fillOpacity={0.05} isAnimationActive={false} tooltipType="none" />
-                <Line type="monotone" dataKey="done" stroke="#073B4C" strokeWidth={2.25} dot={false} isAnimationActive={false} connectNulls={false} />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="none"
+                  fill="#073B4C"
+                  fillOpacity={0.05}
+                  isAnimationActive={false}
+                  tooltipType="none"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="done"
+                  stroke="#073B4C"
+                  strokeWidth={2.25}
+                  dot={false}
+                  isAnimationActive={false}
+                  connectNulls={false}
+                />
                 {best && bestLabel && (
                   <>
                     <ReferenceLine x={bestLabel} stroke="#073B4C" strokeDasharray="2 3" />
@@ -79,7 +124,11 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                       stroke="#fff"
                       strokeWidth={2}
                       label={(props: { viewBox?: { x?: number; y?: number } }) => (
-                        <Callout x={props.viewBox?.x ?? 0} y={props.viewBox?.y ?? 0} text={`${bestLabel} ${formatMoney(best.value)}`} />
+                        <Callout
+                          x={props.viewBox?.x ?? 0}
+                          y={props.viewBox?.y ?? 0}
+                          text={`${bestLabel} ${formatMoney(best.value)}`}
+                        />
                       )}
                     />
                   </>
@@ -89,10 +138,26 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                     x={currentLabel}
                     y={data[last].value}
                     r={0}
-                    label={{ value: 'so far', position: 'top', offset: 10, fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                    label={{
+                      value: 'so far',
+                      position: 'top',
+                      offset: 10,
+                      fill: '#4E6B75',
+                      fontSize: 11,
+                      fontFamily: 'JetBrains Mono',
+                    }}
                   />
                 )}
-                <Line type="monotone" dataKey="sofar" stroke="#073B4C" strokeWidth={2.25} strokeDasharray="5 5" dot={{ r: 3.5, fill: '#073B4C' }} isAnimationActive={false} tooltipType="none" />
+                <Line
+                  type="monotone"
+                  dataKey="sofar"
+                  stroke="#073B4C"
+                  strokeWidth={2.25}
+                  strokeDasharray="5 5"
+                  dot={{ r: 3.5, fill: '#073B4C' }}
+                  isAnimationActive={false}
+                  tooltipType="none"
+                />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -108,7 +173,15 @@ function Callout({ x, y, text }: { x: number; y: number; text: string }) {
   return (
     <g transform={`translate(${x - width / 2}, ${y - 36})`}>
       <rect width={width} height={22} rx={6} fill="#073B4C" />
-      <text x={width / 2} y={15} textAnchor="middle" fill="#fff" fontSize={12} fontWeight={600} fontFamily="JetBrains Mono">
+      <text
+        x={width / 2}
+        y={15}
+        textAnchor="middle"
+        fill="#fff"
+        fontSize={12}
+        fontWeight={600}
+        fontFamily="JetBrains Mono"
+      >
         {text}
       </text>
     </g>

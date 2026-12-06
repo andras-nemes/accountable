@@ -6,8 +6,9 @@ so forms can check before saving; `testdata/validation_cases.json` keeps the two
 """
 
 import re
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, LiteralString
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -24,7 +25,7 @@ from accountable.stages import STAGES
 
 MAX_VALUE = 100_000_000
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-HOST_RE = re.compile(r"^(localhost|([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63})(:\d{1,5})?$", re.I)
+HOST_RE = re.compile(r"^(localhost|([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63})(:\d{1,5})?$", re.IGNORECASE)
 
 
 class FieldErrors(Exception):
@@ -43,6 +44,12 @@ class NotFound(Exception):
 
 
 # ---------- Field rules ----------
+
+
+def _wrong_type(message: LiteralString) -> PydanticCustomError:
+    """A value of the wrong kind, such as true for a number. Pydantic shows it under the field,
+    as it does a ValueError; a TypeError would fail the whole request instead."""
+    return PydanticCustomError("wrong_type", message)
 
 
 def _blank_to_none(value: Any) -> Any:
@@ -85,7 +92,7 @@ def normalize_website(value: str) -> str:
     value = value.strip()
     if " " in value:
         raise ValueError("Enter a valid website address")
-    if not re.match(r"^[a-z][a-z0-9+.-]*://", value, re.I):
+    if not re.match(r"^[a-z][a-z0-9+.-]*://", value, re.IGNORECASE):
         value = "https://" + value
     parts = urlsplit(value)
     if parts.scheme.lower() not in ("http", "https") or not HOST_RE.match(parts.netloc or ""):
@@ -102,12 +109,12 @@ def _website(value: Any) -> str | None:
     return normalize_website(value)
 
 
-def _whole_number(value: Any, low: int, high: int, message: str, missing: str) -> int:
+def _whole_number(value: Any, low: int, high: int, message: LiteralString, missing: str) -> int:
     value = _blank_to_none(value)
     if value is None:
         raise ValueError(missing)
     if isinstance(value, bool):
-        raise ValueError(message)
+        raise _wrong_type(message)
     if isinstance(value, str):
         if not re.fullmatch(r"\d+", value.strip()):
             raise ValueError(message)
@@ -166,11 +173,11 @@ def _datetime(value: Any) -> datetime:
         raise ValueError("Enter when it happened")
     if isinstance(value, str):
         try:
-            value = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            value = datetime.fromisoformat(value.strip())
         except ValueError:
             raise ValueError("Enter a valid date and time") from None
     if not isinstance(value, datetime):
-        raise ValueError("Enter a valid date and time")
+        raise _wrong_type("Enter a valid date and time")
     if value.tzinfo is not None:
         value = value.astimezone(UTC).replace(tzinfo=None)
     return value
@@ -181,7 +188,7 @@ def _id(value: Any) -> int | None:
     if value is None:
         return None
     if isinstance(value, bool):
-        raise ValueError("Choose from the list")
+        raise _wrong_type("Choose from the list")
     try:
         number = int(value)
     except (TypeError, ValueError):
@@ -208,33 +215,49 @@ Email = Annotated[str | None, BeforeValidator(_email)]
 Phone = Annotated[str | None, text_rule(required_message=None, max_length=50)]
 JobTitle = Annotated[str | None, text_rule(required_message=None, max_length=100)]
 RecordId = Annotated[int | None, BeforeValidator(_id)]
-ContactStatus = Annotated[
-    Literal["lead", "qualified", "customer"],
-    choice_rule(("lead", "qualified", "customer"), "Choose a status"),
-]
-Stage = Annotated[str, choice_rule(STAGES, "Choose a stage")]
+_status_rule = choice_rule(("lead", "qualified", "customer"), "Choose a status")
+ContactStatus = Annotated[Literal["lead", "qualified", "customer"], _status_rule]
+_stage_rule = choice_rule(STAGES, "Choose a stage")
+Stage = Annotated[str, _stage_rule]
 Value = Annotated[int, BeforeValidator(_value)]
 Probability = Annotated[int | None, BeforeValidator(_probability)]
 OptionalDate = Annotated[date | None, BeforeValidator(_date)]
-ActivityType = Annotated[
-    Literal["note", "call", "email"], choice_rule(("note", "call", "email"), "Choose a type")
-]
-Description = Annotated[str, text_rule(required_message="Enter a description", max_length=5000)]
+_type_rule = choice_rule(("note", "call", "email"), "Choose a type")
+ActivityType = Annotated[Literal["note", "call", "email"], _type_rule]
+_description_rule = text_rule(required_message="Enter a description", max_length=5000)
+Description = Annotated[str, _description_rule]
 OccurredAt = Annotated[datetime, BeforeValidator(_datetime)]
 Done = Annotated[bool, BeforeValidator(_done)]
 
-_required = {"default": None, "validate_default": True}
+# The same rules for an edit, where a field left out stays None. A null sent on purpose is still refused.
+OptionalContactStatus = Annotated[Literal["lead", "qualified", "customer"] | None, _status_rule]
+OptionalStage = Annotated[str | None, _stage_rule]
+OptionalValue = Annotated[int | None, BeforeValidator(_value)]
+OptionalActivityType = Annotated[Literal["note", "call", "email"] | None, _type_rule]
+OptionalDescription = Annotated[str | None, _description_rule]
+OptionalOccurredAt = Annotated[datetime | None, BeforeValidator(_datetime)]
+OptionalDone = Annotated[bool | None, BeforeValidator(_done)]
 
 
 class _In(BaseModel):
     model_config = ConfigDict(extra="ignore")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _missing_as_none(cls, data: Any) -> Any:
+        """A required field left out goes to its own rule as None, so it gets that rule's message,
+        such as "Enter a name", instead of Pydantic's own."""
+        if not isinstance(data, dict):
+            return data
+        missing = {name: None for name, field in cls.model_fields.items() if field.is_required() and name not in data}
+        return {**missing, **data}
 
 
 # ---------- Organizations ----------
 
 
 class OrganizationIn(_In):
-    name: Name = Field(**_required)
+    name: Name
     website: Website = None
     industry: Industry = None
     notes: Notes = None
@@ -251,7 +274,7 @@ class OrganizationPatch(_In):
 
 
 class ContactIn(_In):
-    name: Name = Field(**_required)
+    name: Name
     email: Email = None
     phone: Phone = None
     job_title: JobTitle = None
@@ -265,18 +288,18 @@ class ContactPatch(_In):
     phone: Phone = None
     job_title: JobTitle = None
     organization_id: RecordId = None
-    status: ContactStatus = Field(default=None)  # type: ignore[assignment]
+    status: OptionalContactStatus = None
 
 
 # ---------- Deals ----------
 
 
 class DealIn(_In):
-    name: Name = Field(**_required)
+    name: Name
     organization_id: RecordId = None
     contact_id: RecordId = None
-    stage: Stage = Field(**_required)
-    value: Value = Field(**_required)
+    stage: Stage
+    value: Value
     probability: Probability = None  # the stage's usual probability when left out; null is refused
     close_date: OptionalDate = None  # left out or null in Won or Lost, it's today
 
@@ -285,14 +308,14 @@ class DealPatch(_In):
     name: OptionalName = None
     organization_id: RecordId = None
     contact_id: RecordId = None
-    stage: Stage = Field(default=None)  # type: ignore[assignment]
-    value: Value = Field(default=None)  # type: ignore[assignment]
+    stage: OptionalStage = None
+    value: OptionalValue = None
     probability: Probability = None
     close_date: OptionalDate = None
 
 
 class DealMove(_In):
-    stage: Stage = Field(**_required)
+    stage: Stage
     after_id: RecordId = None  # the card just above where it was dropped; None for the top
 
 
@@ -305,8 +328,8 @@ def _check_contact_or_deal(contact_id: int | None, deal_id: int | None) -> None:
 
 
 class ActivityIn(_In):
-    type: ActivityType = Field(**_required)
-    description: Description = Field(**_required)
+    type: ActivityType
+    description: Description
     occurred_at: OccurredAt = Field(default_factory=lambda: datetime.now(UTC).replace(tzinfo=None))
     contact_id: RecordId = None
     deal_id: RecordId = None
@@ -322,13 +345,13 @@ class ActivityIn(_In):
 
 
 class ActivityPatch(_In):
-    type: ActivityType = Field(default=None)  # type: ignore[assignment]
-    description: Description = Field(default=None)  # type: ignore[assignment]
-    occurred_at: OccurredAt = Field(default=None)  # type: ignore[assignment]
+    type: OptionalActivityType = None
+    description: OptionalDescription = None
+    occurred_at: OptionalOccurredAt = None
     contact_id: RecordId = None
     deal_id: RecordId = None
     follow_up_date: OptionalDate = None
-    done: Done = Field(default=None)  # type: ignore[assignment]
+    done: OptionalDone = None
 
 
 # ---------- Out ----------
@@ -371,7 +394,7 @@ _FALLBACK_MESSAGES = {
 }
 
 
-def field_errors(errors: list[dict]) -> dict[str, str]:
+def field_errors(errors: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     """Turns Pydantic's errors into {field: message}, keeping the first message per field."""
     fields: dict[str, str] = {}
     for error in errors:

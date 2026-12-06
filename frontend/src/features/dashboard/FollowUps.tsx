@@ -14,7 +14,13 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 /** Follow-ups to do: overdue ones first, then today's and the next 7 days'. Each can be marked done here. */
-export function FollowUps({ items, headline }: { items: FollowUp[]; headline: { follow_ups: number; overdue: number; due_today: number } }) {
+export function FollowUps({
+  items,
+  headline,
+}: {
+  items: FollowUp[]
+  headline: { follow_ups: number; overdue: number; due_today: number }
+}) {
   const count = (tab: Tab) => items.filter((i) => i.due === tab).length
   const [tab, setTab] = useState<Tab>(() => (count('overdue') ? 'overdue' : count('today') ? 'today' : 'upcoming'))
   const shown = items.filter((i) => i.due === tab)
@@ -34,7 +40,8 @@ export function FollowUps({ items, headline }: { items: FollowUp[]; headline: { 
       <h2 id="follow-ups-heading">
         Follow-ups{' '}
         <small data-testid="follow-ups-todo">
-          {formatNumber(headline.follow_ups)} to do · {formatNumber(headline.overdue)} overdue · {formatNumber(headline.due_today)} today
+          {formatNumber(headline.follow_ups)} to do · {formatNumber(headline.overdue)} overdue ·{' '}
+          {formatNumber(headline.due_today)} today
         </small>
       </h2>
       <div className="tabs" role="tablist" aria-label="Follow-ups">

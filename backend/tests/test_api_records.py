@@ -4,7 +4,9 @@ TODAY = "2026-12-05"
 
 
 def test_organization_crud(client):
-    created = client.post("/api/organizations", json={"name": "Kestrel Logistics", "website": "kestrel.com", "industry": "Logistics"})
+    created = client.post(
+        "/api/organizations", json={"name": "Kestrel Logistics", "website": "kestrel.com", "industry": "Logistics"}
+    )
     assert created.status_code == 201
     org = created.json()
     assert org["website"] == "https://kestrel.com"
@@ -22,7 +24,9 @@ def test_organization_crud(client):
 
 def test_contact_crud(client):
     org = client.post("/api/organizations", json={"name": "Pepper & Pine"}).json()
-    contact = client.post("/api/contacts", json={"name": "Priya Shah", "email": "priya@pp.com", "organization_id": org["id"]})
+    contact = client.post(
+        "/api/contacts", json={"name": "Priya Shah", "email": "priya@pp.com", "organization_id": org["id"]}
+    )
     assert contact.status_code == 201
     contact = contact.json()
     assert contact["status"] == "lead"
@@ -31,7 +35,9 @@ def test_contact_crud(client):
     got = client.get(f"/api/contacts/{contact['id']}?today={TODAY}").json()
     assert got["deals"] == [] and got["email"] == "priya@pp.com"
 
-    updated = client.patch(f"/api/contacts/{contact['id']}", json={"status": "qualified", "organization_id": None}).json()
+    updated = client.patch(
+        f"/api/contacts/{contact['id']}", json={"status": "qualified", "organization_id": None}
+    ).json()
     assert updated["status"] == "qualified" and updated["organization"] is None
 
     org_page = client.get(f"/api/organizations/{org['id']}?today={TODAY}").json()
@@ -43,13 +49,18 @@ def test_contact_crud(client):
 
 def test_deal_crud(client):
     contact = client.post("/api/contacts", json={"name": "Lena Ortiz"}).json()
-    deal = client.post(f"/api/deals?today={TODAY}", json={"name": "Patient portal", "stage": "proposal", "value": 36000, "contact_id": contact["id"]})
+    deal = client.post(
+        f"/api/deals?today={TODAY}",
+        json={"name": "Patient portal", "stage": "proposal", "value": 36000, "contact_id": contact["id"]},
+    )
     assert deal.status_code == 201
     deal = deal.json()
     assert deal["probability"] == 50
     assert deal["contact"]["name"] == "Lena Ortiz"
 
-    updated = client.patch(f"/api/deals/{deal['id']}?today={TODAY}", json={"probability": 60, "close_date": "2026-12-01"}).json()
+    updated = client.patch(
+        f"/api/deals/{deal['id']}?today={TODAY}", json={"probability": 60, "close_date": "2026-12-01"}
+    ).json()
     assert updated["probability"] == 60
     assert updated["late"] is True  # still open, and the close date has passed
 
@@ -62,10 +73,16 @@ def test_deal_crud(client):
 
 def test_activity_crud(client):
     contact = client.post("/api/contacts", json={"name": "Dana Okafor"}).json()
-    activity = client.post("/api/activities", json={
-        "type": "call", "description": "Talked through pricing", "occurred_at": "2026-12-05T09:15:00Z",
-        "contact_id": contact["id"], "follow_up_date": "2026-12-08",
-    })
+    activity = client.post(
+        "/api/activities",
+        json={
+            "type": "call",
+            "description": "Talked through pricing",
+            "occurred_at": "2026-12-05T09:15:00Z",
+            "contact_id": contact["id"],
+            "follow_up_date": "2026-12-08",
+        },
+    )
     assert activity.status_code == 201
     activity = activity.json()
     assert activity["occurred_at"] == "2026-12-05T09:15:00Z"
@@ -109,9 +126,14 @@ def test_links_must_exist(client):
 
 
 def test_missing_records_return_404(client):
-    for path in (f"/api/organizations/999?today={TODAY}", f"/api/contacts/999?today={TODAY}",
-                 f"/api/deals/999?today={TODAY}", "/api/activities/999",
-                 "/api/contacts/999/timeline", "/api/deals/999/delete-impact"):
+    for path in (
+        f"/api/organizations/999?today={TODAY}",
+        f"/api/contacts/999?today={TODAY}",
+        f"/api/deals/999?today={TODAY}",
+        "/api/activities/999",
+        "/api/contacts/999/timeline",
+        "/api/deals/999/delete-impact",
+    ):
         response = client.get(path)
         assert response.status_code == 404, path
         assert response.json()["message"]
@@ -122,13 +144,36 @@ def test_missing_records_return_404(client):
 def test_delete_impact_endpoints(client):
     org = client.post("/api/organizations", json={"name": "Orla Schools Trust"}).json()
     contact = client.post("/api/contacts", json={"name": "Owen Price", "organization_id": org["id"]}).json()
-    deal = client.post(f"/api/deals?today={TODAY}", json={"name": "Training", "stage": "new", "value": 9800,
-                                           "organization_id": org["id"], "contact_id": contact["id"]}).json()
-    client.post("/api/activities", json={"type": "note", "description": "Hi", "contact_id": contact["id"], "deal_id": deal["id"]})
+    deal = client.post(
+        f"/api/deals?today={TODAY}",
+        json={
+            "name": "Training",
+            "stage": "new",
+            "value": 9800,
+            "organization_id": org["id"],
+            "contact_id": contact["id"],
+        },
+    ).json()
+    client.post(
+        "/api/activities",
+        json={"type": "note", "description": "Hi", "contact_id": contact["id"], "deal_id": deal["id"]},
+    )
 
-    assert client.get(f"/api/organizations/{org['id']}/delete-impact").json() == {"name": "Orla Schools Trust", "contacts": 1, "deals": 1}
-    assert client.get(f"/api/contacts/{contact['id']}/delete-impact").json() == {"name": "Owen Price", "activities": 1, "deals": 1}
-    assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {"name": "Training", "activities": 1, "stage_changes": 1}
+    assert client.get(f"/api/organizations/{org['id']}/delete-impact").json() == {
+        "name": "Orla Schools Trust",
+        "contacts": 1,
+        "deals": 1,
+    }
+    assert client.get(f"/api/contacts/{contact['id']}/delete-impact").json() == {
+        "name": "Owen Price",
+        "activities": 1,
+        "deals": 1,
+    }
+    assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {
+        "name": "Training",
+        "activities": 1,
+        "stage_changes": 1,
+    }
 
 
 def test_options_lists(client):
@@ -154,5 +199,7 @@ def test_probability_is_required_when_given(client):
         response = client.patch(f"/api/deals/{deal['id']}?today={TODAY}", json={"probability": blank})
         assert response.status_code == 422
         assert response.json()["fields"] == {"probability": "Enter a probability"}
-        response = client.post(f"/api/deals?today={TODAY}", json={"name": "B", "stage": "new", "value": 1, "probability": blank})
+        response = client.post(
+            f"/api/deals?today={TODAY}", json={"name": "B", "stage": "new", "value": 1, "probability": blank}
+        )
         assert response.json()["fields"] == {"probability": "Enter a probability"}

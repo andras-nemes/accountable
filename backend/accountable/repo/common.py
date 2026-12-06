@@ -1,6 +1,6 @@
 """Small helpers shared by the repo modules."""
 
-from sqlalchemy import Connection, Table, func, select
+from sqlalchemy import Connection, Table, func, insert, select
 
 from accountable.schemas import NotFound
 
@@ -10,6 +10,11 @@ def get_row(conn: Connection, table: Table, record_id: int, message: str | None 
     if row is None:
         raise NotFound(message) if message else NotFound()
     return row
+
+
+def insert_row(conn: Connection, table: Table, **values) -> int:
+    """Adds a row and returns its new id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
 def count(conn: Connection, table: Table, *where) -> int:

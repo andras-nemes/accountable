@@ -59,8 +59,14 @@ def test_totals_and_expected_revenue(client):
 def test_won_and_lost_show_50_with_full_totals(client, engine):
     # Won 0 closed first and Won 52 last, but Won 0 sits at the top of the column.
     for i in range(53):
-        f.deal(engine, f"Won {i}", stage="won", value=100, position=i * GAP,
-               history=[("new", f.T0), ("won", f.T0 + timedelta(hours=i + 1))])
+        f.deal(
+            engine,
+            f"Won {i}",
+            stage="won",
+            value=100,
+            position=i * GAP,
+            history=[("new", f.T0), ("won", f.T0 + timedelta(hours=i + 1))],
+        )
     for i in range(2):
         f.deal(engine, f"Lost {i}", stage="lost", value=10, position=i)
     columns, _ = board(client)
@@ -87,8 +93,16 @@ def test_late_deals_are_flagged_for_the_given_day(client):
 
 def test_moving_to_another_column_applies_the_stage_rules(client):
     contact = post(client, "contacts", name="Dana Okafor")
-    deal = post(client, "deals", name="Scanners", stage="proposal", value=42000, probability=60,
-                close_date="2027-01-31", contact_id=contact["id"])
+    deal = post(
+        client,
+        "deals",
+        name="Scanners",
+        stage="proposal",
+        value=42000,
+        probability=60,
+        close_date="2027-01-31",
+        contact_id=contact["id"],
+    )
     moved = post(client, f"deals/{deal['id']}/move", stage="negotiation")
     assert moved["stage"] == "negotiation" and moved["probability"] == 75
     assert moved["close_date"] == "2027-01-31"
@@ -148,8 +162,10 @@ def test_a_stage_change_in_the_edit_form_follows_the_same_rules(client, engine):
     timeline = client.get(f"/api/deals/{deal['id']}/timeline").json()
     assert timeline[0]["description"] == "Moved from Negotiation to Won"
     # The form can change either before saving.
-    edited = client.patch(f"/api/deals/{deal['id']}?today={TODAY}",
-                          json={"stage": "proposal", "probability": 40, "close_date": "2027-03-01"}).json()
+    edited = client.patch(
+        f"/api/deals/{deal['id']}?today={TODAY}",
+        json={"stage": "proposal", "probability": 40, "close_date": "2027-03-01"},
+    ).json()
     assert (edited["probability"], edited["close_date"]) == (40, "2027-03-01")
     # A hand-set probability stays on an edit that doesn't change the stage.
     edited = client.patch(f"/api/deals/{deal['id']}?today={TODAY}", json={"name": "Scanners 2"}).json()
@@ -166,7 +182,12 @@ def test_creating_in_won_follows_the_rules(client, engine):
 def test_move_errors(client):
     deal = post(client, "deals", name="A", stage="new", value=1)
     assert client.post(f"/api/deals/{deal['id']}/move?today={TODAY}", json={"stage": "nowhere"}).status_code == 422
-    assert client.post(f"/api/deals/{deal['id']}/move?today={TODAY}", json={"stage": "new", "after_id": deal["id"]}).status_code == 422
+    assert (
+        client.post(
+            f"/api/deals/{deal['id']}/move?today={TODAY}", json={"stage": "new", "after_id": deal["id"]}
+        ).status_code
+        == 422
+    )
     assert client.post(f"/api/deals/999/move?today={TODAY}", json={"stage": "new"}).status_code == 404
 
 

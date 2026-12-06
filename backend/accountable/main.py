@@ -45,7 +45,7 @@ def problem(status: int, message: str, fields: dict | None = None) -> JSONRespon
 
 @app.exception_handler(RequestValidationError)
 async def on_validation_error(_request: Request, exc: RequestValidationError):
-    fields = field_errors(list(exc.errors()))
+    fields = field_errors(exc.errors())
     message = next(iter(fields.values())) if len(fields) == 1 else "Check the highlighted fields"
     return problem(422, message, fields)
 

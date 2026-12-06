@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { errorMessage } from '../api/client'
 import { useMarkDone } from '../api/queries'
 import { useToast } from './Toasts'
@@ -21,9 +21,18 @@ export function FollowUpCheckbox({
   const toast = useToast()
   const inputId = useId()
   const [shown, setShown] = useState(done)
-  useEffect(() => setShown(done), [done])
+  // When the saved value changes, show it
+  const [savedDone, setSavedDone] = useState(done)
+  if (done !== savedDone) {
+    setSavedDone(done)
+    setShown(done)
+  }
   return (
-    <label htmlFor={inputId} className={`follow-up-check${compact ? ' compact' : ''}`} title={compact ? 'Mark as done' : undefined}>
+    <label
+      htmlFor={inputId}
+      className={`follow-up-check${compact ? ' compact' : ''}`}
+      title={compact ? 'Mark as done' : undefined}
+    >
       <input
         id={inputId}
         type="checkbox"

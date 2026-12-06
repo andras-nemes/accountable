@@ -2,16 +2,19 @@
 
 from datetime import date
 
-from accountable.stages import STAGES, USUAL_PROBABILITY, change_stage, describe, is_late
+from accountable.stages import STAGES, USUAL_PROBABILITY, change_stage, describe, enter_stage, is_late
 
 from .shared import load
 
 TODAY = date(2026, 12, 5)
 
 
-def move(from_stage, to_stage, close_date=None, has_contact=True):
+CONTACT = 7
+
+
+def move(from_stage, to_stage, close_date=None, contact_id=CONTACT):
     return change_stage(
-        from_stage=from_stage, to_stage=to_stage, close_date=close_date, has_contact=has_contact, today=TODAY
+        from_stage=from_stage, to_stage=to_stage, close_date=close_date, contact_id=contact_id, today=TODAY
     )
 
 
@@ -42,18 +45,18 @@ def test_open_stages_keep_the_close_date():
 
 
 def test_winning_makes_the_main_contact_a_customer():
-    assert move("negotiation", "won", has_contact=True).contact_becomes_customer is True
+    assert move("negotiation", "won").new_customer_id == CONTACT
 
 
 def test_winning_with_no_main_contact_changes_nothing_else():
-    change = move("negotiation", "won", has_contact=False)
-    assert change.contact_becomes_customer is False
+    change = move("negotiation", "won", contact_id=None)
+    assert change.new_customer_id is None
     assert change.probability == 100
     assert change.close_date == TODAY
 
 
 def test_losing_doesnt_touch_the_contact():
-    assert move("negotiation", "lost").contact_becomes_customer is False
+    assert move("negotiation", "lost").new_customer_id is None
 
 
 def test_moving_back_out_of_won_or_lost_keeps_the_close_date():
@@ -61,14 +64,14 @@ def test_moving_back_out_of_won_or_lost_keeps_the_close_date():
     back = move("won", "negotiation", close_date=closed_on)
     assert back.close_date == closed_on
     assert back.probability == 75
-    assert back.contact_becomes_customer is False  # no change: they stay a customer
+    assert back.new_customer_id is None  # no change: they stay a customer
     assert move("lost", "proposal", close_date=closed_on).close_date == closed_on
 
 
 def test_every_change_is_recorded():
     change = move("proposal", "negotiation")
     assert (change.from_stage, change.to_stage) == ("proposal", "negotiation")
-    created = move(None, "new")
+    created = enter_stage(from_stage=None, to_stage="new", close_date=None, contact_id=None, today=TODAY)
     assert (created.from_stage, created.to_stage) == (None, "new")
 
 

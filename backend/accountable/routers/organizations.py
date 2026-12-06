@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
-from accountable.repo import deletes, organizations as repo
+from accountable.repo import deletes
+from accountable.repo import organizations as repo
 from accountable.routers.deps import Db, Listing, Today
 from accountable.schemas import OrganizationIn, OrganizationPatch
 

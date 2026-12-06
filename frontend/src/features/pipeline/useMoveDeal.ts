@@ -12,7 +12,13 @@ import { localToday } from '../../lib/today'
  * the new stage's rules, and the columns' and the board's figures change with it.
  * Column totals change by the card's own figures, because Won and Lost don't show every deal.
  */
-export function moveOnBoard(board: Pipeline, dealId: number, toStage: Stage, afterId: number | null, today: string): Pipeline {
+export function moveOnBoard(
+  board: Pipeline,
+  dealId: number,
+  toStage: Stage,
+  afterId: number | null,
+  today: string,
+): Pipeline {
   const from = board.columns.find((c) => c.deals.some((d) => d.id === dealId))
   if (!from) return board
   const old = from.deals.find((d) => d.id === dealId)!

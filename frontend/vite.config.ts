@@ -21,5 +21,13 @@ export default defineConfig({
     isolate: false,
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      // main.tsx only mounts the app in the page; the end-to-end tests cover it
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+      reporter: ['text-summary', 'text'],
+    },
   },
 })

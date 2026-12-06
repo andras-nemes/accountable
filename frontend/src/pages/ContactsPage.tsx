@@ -102,7 +102,11 @@ export function ContactsPage() {
         onEdit={(r) => setDialog({ mode: 'edit', record: r })}
         onDelete={setDeleting}
         rowName={(r) => r.name}
-        empty={status ? 'No contacts with this status.' : 'No contacts yet. Add the people you deal with, starting with your leads.'}
+        empty={
+          status
+            ? 'No contacts with this status.'
+            : 'No contacts yet. Add the people you deal with, starting with your leads.'
+        }
       />
       <RecordDialog
         open={dialog !== null}
@@ -114,14 +118,23 @@ export function ContactsPage() {
             record={dialog.mode === 'edit' ? dialog.record : undefined}
             onCancel={() => setDialog(null)}
             onSave={async (payload) => {
-              await save.mutateAsync({ id: dialog.mode === 'edit' ? dialog.record.id : undefined, data: { ...payload } })
+              await save.mutateAsync({
+                id: dialog.mode === 'edit' ? dialog.record.id : undefined,
+                data: { ...payload },
+              })
               setDialog(null)
             }}
           />
         )}
       </RecordDialog>
       {deleting && (
-        <ConfirmDelete kind="contacts" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <ConfirmDelete
+          kind="contacts"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       )}
     </>
   )

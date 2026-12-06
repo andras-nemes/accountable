@@ -61,6 +61,7 @@ export function GlobalSearch() {
     setOpen(false)
     input.current?.focus()
   }
+  // On the box and each result: Escape closes, the arrow keys move between them
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -88,7 +89,7 @@ export function GlobalSearch() {
         <ul>
           {items.map((item) => (
             <li key={item.to}>
-              <Link to={item.to} onClick={() => setOpen(false)}>
+              <Link to={item.to} onClick={() => setOpen(false)} onKeyDown={onKeyDown}>
                 <span>{item.name}</span>
                 {item.sub && <span className="search-sub">{item.sub}</span>}
               </Link>
@@ -99,7 +100,7 @@ export function GlobalSearch() {
     )
 
   return (
-    <div className="global-search" ref={box} onKeyDown={onKeyDown}>
+    <div className="global-search" ref={box}>
       <div className="search-box header-search">
         <Icon name="search" small />
         <input
@@ -114,6 +115,7 @@ export function GlobalSearch() {
             setOpen(true)
           }}
           onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
         />
       </div>
       {showPanel && (
@@ -126,9 +128,28 @@ export function GlobalSearch() {
             <p className="search-note">Nothing matches “{q}”.</p>
           ) : (
             <>
-              {group('Organizations', data!.organizations.map((o) => ({ id: o.id, name: o.name, to: `/organizations/${o.id}`, sub: o.industry })))}
-              {group('Contacts', data!.contacts.map((c) => ({ id: c.id, name: c.name, to: `/contacts/${c.id}`, sub: c.organization?.name })))}
-              {group('Deals', data!.deals.map((d) => ({ id: d.id, name: d.name, to: `/deals/${d.id}`, sub: d.organization?.name })))}
+              {group(
+                'Organizations',
+                data!.organizations.map((o) => ({
+                  id: o.id,
+                  name: o.name,
+                  to: `/organizations/${o.id}`,
+                  sub: o.industry,
+                })),
+              )}
+              {group(
+                'Contacts',
+                data!.contacts.map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  to: `/contacts/${c.id}`,
+                  sub: c.organization?.name,
+                })),
+              )}
+              {group(
+                'Deals',
+                data!.deals.map((d) => ({ id: d.id, name: d.name, to: `/deals/${d.id}`, sub: d.organization?.name })),
+              )}
             </>
           )}
           <p className="sr-only" aria-live="polite">

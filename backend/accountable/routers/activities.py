@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
-from accountable.repo import activities as repo, deletes
+from accountable.repo import activities as repo
+from accountable.repo import deletes
 from accountable.routers.deps import Db, Listing
 from accountable.schemas import ActivityIn, ActivityPatch
 

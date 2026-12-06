@@ -27,40 +27,133 @@ def data(engine):
     c = f.contact(engine, "Dana Okafor")
     ids = {}
     # Won
-    ids["W1"] = f.deal(engine, "W1", stage="won", value=10_000, close_date=date(2026, 12, 2), created_at=dt("2026-10-01T09:00"),
-                       history=history(("new", "2026-10-01T09:00"), ("qualified", "2026-10-10T09:00"), ("proposal", "2026-10-20T09:00"),
-                                       ("negotiation", "2026-11-10T09:00"), ("won", "2026-12-02T09:00")))
-    ids["W2"] = f.deal(engine, "W2", stage="won", value=20_000, close_date=date(2026, 10, 15), created_at=dt("2026-09-01T09:00"),
-                       history=history(("new", "2026-09-01T09:00"), ("proposal", "2026-09-20T09:00"), ("won", "2026-10-15T09:00")))
-    ids["W3"] = f.deal(engine, "W3", stage="won", value=5_000, close_date=date(2026, 10, 20), created_at=dt("2025-06-01T09:00"),
-                       history=history(("new", "2025-06-01T09:00"), ("won", "2026-10-20T09:00")))
-    ids["W4"] = f.deal(engine, "W4", stage="won", value=7_000, close_date=date(2025, 12, 20), created_at=dt("2025-11-01T09:00"),
-                       history=history(("new", "2025-11-01T09:00"), ("won", "2025-12-20T09:00")))
+    ids["W1"] = f.deal(
+        engine,
+        "W1",
+        stage="won",
+        value=10_000,
+        close_date=date(2026, 12, 2),
+        created_at=dt("2026-10-01T09:00"),
+        history=history(
+            ("new", "2026-10-01T09:00"),
+            ("qualified", "2026-10-10T09:00"),
+            ("proposal", "2026-10-20T09:00"),
+            ("negotiation", "2026-11-10T09:00"),
+            ("won", "2026-12-02T09:00"),
+        ),
+    )
+    ids["W2"] = f.deal(
+        engine,
+        "W2",
+        stage="won",
+        value=20_000,
+        close_date=date(2026, 10, 15),
+        created_at=dt("2026-09-01T09:00"),
+        history=history(("new", "2026-09-01T09:00"), ("proposal", "2026-09-20T09:00"), ("won", "2026-10-15T09:00")),
+    )
+    ids["W3"] = f.deal(
+        engine,
+        "W3",
+        stage="won",
+        value=5_000,
+        close_date=date(2026, 10, 20),
+        created_at=dt("2025-06-01T09:00"),
+        history=history(("new", "2025-06-01T09:00"), ("won", "2026-10-20T09:00")),
+    )
+    ids["W4"] = f.deal(
+        engine,
+        "W4",
+        stage="won",
+        value=7_000,
+        close_date=date(2025, 12, 20),
+        created_at=dt("2025-11-01T09:00"),
+        history=history(("new", "2025-11-01T09:00"), ("won", "2025-12-20T09:00")),
+    )
     # Lost
-    ids["L1"] = f.deal(engine, "L1", stage="lost", value=8_000, close_date=date(2026, 11, 10), created_at=dt("2026-08-01T09:00"),
-                       history=history(("new", "2026-08-01T09:00"), ("qualified", "2026-08-10T09:00"), ("proposal", "2026-09-01T09:00"),
-                                       ("lost", "2026-11-10T09:00")))
-    ids["L2"] = f.deal(engine, "L2", stage="lost", value=3_000, close_date=date(2026, 3, 5), created_at=dt("2026-02-01T09:00"),
-                       history=history(("new", "2026-02-01T09:00"), ("lost", "2026-03-05T09:00")))
+    ids["L1"] = f.deal(
+        engine,
+        "L1",
+        stage="lost",
+        value=8_000,
+        close_date=date(2026, 11, 10),
+        created_at=dt("2026-08-01T09:00"),
+        history=history(
+            ("new", "2026-08-01T09:00"),
+            ("qualified", "2026-08-10T09:00"),
+            ("proposal", "2026-09-01T09:00"),
+            ("lost", "2026-11-10T09:00"),
+        ),
+    )
+    ids["L2"] = f.deal(
+        engine,
+        "L2",
+        stage="lost",
+        value=3_000,
+        close_date=date(2026, 3, 5),
+        created_at=dt("2026-02-01T09:00"),
+        history=history(("new", "2026-02-01T09:00"), ("lost", "2026-03-05T09:00")),
+    )
     # Open
-    ids["O1"] = f.deal(engine, "O1", stage="new", value=1_000, close_date=date(2027, 1, 10), created_at=dt("2026-11-01T09:00"))
-    ids["O2"] = f.deal(engine, "O2", stage="qualified", value=4_000, close_date=date(2026, 12, 1), created_at=dt("2026-06-01T09:00"))
-    ids["O3"] = f.deal(engine, "O3", stage="proposal", value=12_000, probability=60, close_date=date(2026, 12, 20),
-                       created_at=dt("2026-04-01T09:00"), history=history(("new", "2026-04-01T09:00"), ("proposal", "2026-05-01T09:00")))
-    ids["O4"] = f.deal(engine, "O4", stage="negotiation", value=30_000, close_date=date(2026, 11, 30), created_at=dt("2026-05-01T09:00"),
-                       history=history(("new", "2026-05-01T09:00"), ("qualified", "2026-05-10T09:00"), ("proposal", "2026-06-01T09:00"),
-                                       ("negotiation", "2026-07-01T09:00"), ("won", "2026-08-01T09:00"), ("negotiation", "2026-08-05T09:00")))
+    ids["O1"] = f.deal(
+        engine, "O1", stage="new", value=1_000, close_date=date(2027, 1, 10), created_at=dt("2026-11-01T09:00")
+    )
+    ids["O2"] = f.deal(
+        engine, "O2", stage="qualified", value=4_000, close_date=date(2026, 12, 1), created_at=dt("2026-06-01T09:00")
+    )
+    ids["O3"] = f.deal(
+        engine,
+        "O3",
+        stage="proposal",
+        value=12_000,
+        probability=60,
+        close_date=date(2026, 12, 20),
+        created_at=dt("2026-04-01T09:00"),
+        history=history(("new", "2026-04-01T09:00"), ("proposal", "2026-05-01T09:00")),
+    )
+    ids["O4"] = f.deal(
+        engine,
+        "O4",
+        stage="negotiation",
+        value=30_000,
+        close_date=date(2026, 11, 30),
+        created_at=dt("2026-05-01T09:00"),
+        history=history(
+            ("new", "2026-05-01T09:00"),
+            ("qualified", "2026-05-10T09:00"),
+            ("proposal", "2026-06-01T09:00"),
+            ("negotiation", "2026-07-01T09:00"),
+            ("won", "2026-08-01T09:00"),
+            ("negotiation", "2026-08-05T09:00"),
+        ),
+    )
     ids["O5"] = f.deal(engine, "O5", stage="new", value=2_000, created_at=dt("2025-01-01T09:00"))
 
     # Follow-ups
     deal = ids["O1"]
-    ids["F1"] = f.activity(engine, "F1 overdue", deal_id=deal, follow_up_date=date(2026, 12, 1), occurred_at=dt("2026-11-20T09:00"))
-    ids["F2"] = f.activity(engine, "F2 today", contact_id=c, follow_up_date=date(2026, 12, 5), occurred_at=dt("2026-11-21T09:00"))
-    ids["F3"] = f.activity(engine, "F3 in a week", deal_id=deal, follow_up_date=date(2026, 12, 12), occurred_at=dt("2026-11-22T09:00"))
-    ids["F4"] = f.activity(engine, "F4 too far", deal_id=deal, follow_up_date=date(2026, 12, 13), occurred_at=dt("2026-11-23T09:00"))
-    ids["F5"] = f.activity(engine, "F5 done", deal_id=deal, follow_up_date=date(2026, 11, 20), done=True, occurred_at=dt("2026-11-24T09:00"))
+    ids["F1"] = f.activity(
+        engine, "F1 overdue", deal_id=deal, follow_up_date=date(2026, 12, 1), occurred_at=dt("2026-11-20T09:00")
+    )
+    ids["F2"] = f.activity(
+        engine, "F2 today", contact_id=c, follow_up_date=date(2026, 12, 5), occurred_at=dt("2026-11-21T09:00")
+    )
+    ids["F3"] = f.activity(
+        engine, "F3 in a week", deal_id=deal, follow_up_date=date(2026, 12, 12), occurred_at=dt("2026-11-22T09:00")
+    )
+    ids["F4"] = f.activity(
+        engine, "F4 too far", deal_id=deal, follow_up_date=date(2026, 12, 13), occurred_at=dt("2026-11-23T09:00")
+    )
+    ids["F5"] = f.activity(
+        engine,
+        "F5 done",
+        deal_id=deal,
+        follow_up_date=date(2026, 11, 20),
+        done=True,
+        occurred_at=dt("2026-11-24T09:00"),
+    )
     ids["F6"] = f.activity(engine, "F6 no follow-up", deal_id=deal, occurred_at=dt("2026-11-25T09:00"))
-    ids["F7"] = f.activity(engine, "F7 oldest overdue", deal_id=deal, follow_up_date=date(2026, 11, 25), occurred_at=dt("2026-11-26T09:00"))
+    ids["F7"] = f.activity(
+        engine, "F7 oldest overdue", deal_id=deal, follow_up_date=date(2026, 11, 25), occurred_at=dt("2026-11-26T09:00")
+    )
     return ids
 
 

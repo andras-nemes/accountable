@@ -13,7 +13,9 @@ describe('the dashboard charts', () => {
     expect(screen.getByTestId('revenue-total')).toHaveTextContent('$78,000')
     expect(screen.getByTestId('revenue-this-month')).toHaveTextContent('$12,000')
     expect(screen.getByTestId('revenue-best')).toHaveTextContent('$12,000')
-    expect(screen.getByRole('img', { name: /^Revenue won by month, last 12 months: \$78,000 in all/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /^Revenue won by month, last 12 months: \$78,000 in all/ }),
+    ).toBeInTheDocument()
     const table = screen.getByRole('table', { name: 'Revenue won by month' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(13)
@@ -22,7 +24,12 @@ describe('the dashboard charts', () => {
 
   it('revenue: says so when nothing was won', () => {
     const d = makeDashboard()
-    render(<RevenueChart months={d.months.map((m) => ({ ...m, value: 0 }))} revenue={{ total: 0, this_month: 0, best_month: null }} />)
+    render(
+      <RevenueChart
+        months={d.months.map((m) => ({ ...m, value: 0 }))}
+        revenue={{ total: 0, this_month: 0, best_month: null }}
+      />,
+    )
     expect(screen.getByText(/No deals won in the last 12 months yet/)).toBeInTheDocument()
     expect(screen.getByTestId('revenue-best')).toHaveTextContent('–')
   })
@@ -33,7 +40,9 @@ describe('the dashboard charts', () => {
     expect(screen.getByTestId('won-count')).toHaveTextContent('12')
     expect(screen.getByTestId('win-rate')).toHaveTextContent('75%')
     expect(screen.getByTestId('average-deal')).toHaveTextContent('$6,500')
-    expect(screen.getByRole('img', { name: /^Deals won by month, last 12 months: 12 in all, a win rate of 75%/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /^Deals won by month, last 12 months: 12 in all, a win rate of 75%/ }),
+    ).toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Deals won by month' })).getAllByRole('row')).toHaveLength(13)
   })
 
@@ -49,7 +58,9 @@ describe('the dashboard charts', () => {
     const funnel = screen.getByTestId('funnel')
     expect(funnel).toHaveTextContent('$1,184,000')
     expect(funnel).toHaveTextContent('71%')
-    expect(screen.getByRole('img', { name: /^Sales funnel, deals created in the last 12 months: New \$1,184,000 \(100%\)/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /^Sales funnel, deals created in the last 12 months: New \$1,184,000 \(100%\)/ }),
+    ).toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Sales funnel' })).getAllByRole('row')).toHaveLength(6)
   })
 

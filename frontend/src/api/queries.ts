@@ -75,7 +75,8 @@ export function useOptions(kind: 'organizations' | 'contacts' | 'deals', enabled
 export function useOrganization(id: number | null) {
   return useQuery({
     queryKey: keys.one('organizations', id ?? 0),
-    queryFn: ({ signal }) => api<OrganizationDetail>(`/organizations/${id}`, { query: { today: localToday() }, signal }),
+    queryFn: ({ signal }) =>
+      api<OrganizationDetail>(`/organizations/${id}`, { query: { today: localToday() }, signal }),
     enabled: id !== null,
   })
 }

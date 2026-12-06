@@ -7,10 +7,10 @@ from sqlalchemy import Connection, Engine, case, insert, select, update
 from accountable import positions
 from accountable.db import contacts, deals, organizations, stage_changes, utcnow
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import get_row, ref
+from accountable.repo.common import get_row, insert_row, ref
 from accountable.repo.contacts import check_organization
 from accountable.schemas import DealIn, DealMove, DealPatch, FieldErrors, to_json
-from accountable.stages import CLOSED_STAGES, STAGES, change_stage, is_late
+from accountable.stages import CLOSED_STAGES, STAGES, StageChange, change_stage, enter_stage, is_late
 
 contact_alias = contacts.alias("main_contact")
 
@@ -49,8 +49,13 @@ def list_deals(engine: Engine, params: ListParams, today: date) -> dict:
     search = [deals.c.name, organizations.c.name, contact_alias.c.name]
     with engine.connect() as conn:
         rows, total = run_list(
-            conn, base_query(), params=params, search=search, sortables=sortables,
-            default_sort=("close_date", "asc"), tiebreak=deals.c.id,
+            conn,
+            base_query(),
+            params=params,
+            search=search,
+            sortables=sortables,
+            default_sort=("close_date", "asc"),
+            tiebreak=deals.c.id,
         )
     return {
         "items": [shape(r, today) for r in rows],
@@ -91,15 +96,18 @@ def _top_position(conn: Connection, stage: str, without: int | None = None) -> i
     if without is not None:
         query = query.where(deals.c.id != without)
     first = conn.execute(query.order_by(deals.c.position).limit(1)).scalar()
-    return positions.between(None, first)
+    return positions.position_above(first)
 
 
-def _record_stage_change(conn: Connection, deal_id: int, from_stage: str | None, to_stage: str) -> None:
-    conn.execute(insert(stage_changes).values(deal_id=deal_id, from_stage=from_stage, to_stage=to_stage, changed_at=utcnow()))
-
-
-def _make_customer(conn: Connection, contact_id: int) -> None:
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
+def _record_stage_change(conn: Connection, deal_id: int, change: StageChange) -> None:
+    """Stores the change in the deal's history, and makes the main contact a customer on a win."""
+    conn.execute(
+        insert(stage_changes).values(
+            deal_id=deal_id, from_stage=change.from_stage, to_stage=change.to_stage, changed_at=utcnow()
+        )
+    )
+    if change.new_customer_id is not None:
+        conn.execute(update(contacts).where(contacts.c.id == change.new_customer_id).values(status="customer"))
 
 
 def create_deal(engine: Engine, data: DealIn, today: date) -> dict:
@@ -107,29 +115,30 @@ def create_deal(engine: Engine, data: DealIn, today: date) -> dict:
     with engine.begin() as conn:
         check_organization(conn, data.organization_id)
         _check_contact(conn, data.contact_id)
-        change = change_stage(
-            from_stage=None, to_stage=data.stage, close_date=data.close_date,
-            has_contact=data.contact_id is not None, today=today,
+        change = enter_stage(
+            from_stage=None,
+            to_stage=data.stage,
+            close_date=data.close_date,
+            contact_id=data.contact_id,
+            today=today,
         )
         probability = data.probability if "probability" in given else change.probability
         # A close date given is kept. None in Won or Lost becomes today, so a closed deal is never
         # left without one and always counts in the dashboard's figures.
         close_date = data.close_date if data.close_date is not None else change.close_date
-        new_id = conn.execute(
-            insert(deals).values(
-                name=data.name,
-                organization_id=data.organization_id,
-                contact_id=data.contact_id,
-                stage=data.stage,
-                value=data.value,
-                probability=probability,
-                close_date=close_date,
-                position=_top_position(conn, data.stage),
-            )
-        ).inserted_primary_key[0]
-        _record_stage_change(conn, new_id, None, data.stage)
-        if change.contact_becomes_customer:
-            _make_customer(conn, data.contact_id)
+        new_id = insert_row(
+            conn,
+            deals,
+            name=data.name,
+            organization_id=data.organization_id,
+            contact_id=data.contact_id,
+            stage=data.stage,
+            value=data.value,
+            probability=probability,
+            close_date=close_date,
+            position=_top_position(conn, data.stage),
+        )
+        _record_stage_change(conn, new_id, change)
         return _get(conn, new_id, today)
 
 
@@ -137,7 +146,12 @@ def update_deal(engine: Engine, deal_id: int, patch: DealPatch, today: date) -> 
     """Saves an edit. A new stage applies the stage rules, but a probability or close date
     given in the same edit wins, so the form can change either before saving."""
     values = patch.model_dump(include=patch.model_fields_set)
-    messages = {"name": "Enter a name", "stage": "Choose a stage", "value": "Enter a value", "probability": "Enter a probability"}
+    messages = {
+        "name": "Enter a name",
+        "stage": "Choose a stage",
+        "value": "Enter a value",
+        "probability": "Enter a probability",
+    }
     for required, message in messages.items():
         if required in values and values[required] is None:
             raise FieldErrors({required: message})
@@ -150,9 +164,11 @@ def update_deal(engine: Engine, deal_id: int, patch: DealPatch, today: date) -> 
         contact_id = values.get("contact_id", current["contact_id"])
         new_stage = values.get("stage", current["stage"])
         change = change_stage(
-            from_stage=current["stage"], to_stage=new_stage,
+            from_stage=current["stage"],
+            to_stage=new_stage,
             close_date=values.get("close_date", current["close_date"]),
-            has_contact=contact_id is not None, today=today,
+            contact_id=contact_id,
+            today=today,
         )
         if change is not None:
             if "probability" not in values:
@@ -164,9 +180,7 @@ def update_deal(engine: Engine, deal_id: int, patch: DealPatch, today: date) -> 
         if values:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
         if change is not None:
-            _record_stage_change(conn, deal_id, change.from_stage, change.to_stage)
-            if change.contact_becomes_customer:
-                _make_customer(conn, contact_id)
+            _record_stage_change(conn, deal_id, change)
         return _get(conn, deal_id, today)
 
 
@@ -183,14 +197,15 @@ def move_deal(engine: Engine, deal_id: int, move: DealMove, today: date) -> dict
             conn.execute(update(deals).where(deals.c.id == other_id).values(position=other_position))
         values: dict = {"position": position}
         change = change_stage(
-            from_stage=current["stage"], to_stage=move.stage, close_date=current["close_date"],
-            has_contact=current["contact_id"] is not None, today=today,
+            from_stage=current["stage"],
+            to_stage=move.stage,
+            close_date=current["close_date"],
+            contact_id=current["contact_id"],
+            today=today,
         )
         if change is not None:
             values.update(stage=change.to_stage, probability=change.probability, close_date=change.close_date)
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
         if change is not None:
-            _record_stage_change(conn, deal_id, change.from_stage, change.to_stage)
-            if change.contact_becomes_customer:
-                _make_customer(conn, current["contact_id"])
+            _record_stage_change(conn, deal_id, change)
         return _get(conn, deal_id, today)

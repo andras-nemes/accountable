@@ -10,10 +10,26 @@ import { moveOnBoard, useMoveDeal } from './useMoveDeal'
 
 const TODAY = '2026-12-05'
 
-function deal(id: number, stage: Stage, value: number, probability: number, close_date: string | null = '2027-01-31'): Deal {
+function deal(
+  id: number,
+  stage: Stage,
+  value: number,
+  probability: number,
+  close_date: string | null = '2027-01-31',
+): Deal {
   return {
-    id, name: `Deal ${id}`, stage, value, probability, close_date, position: id, late: false,
-    organization: null, contact: null, created_at: '', updated_at: '',
+    id,
+    name: `Deal ${id}`,
+    stage,
+    value,
+    probability,
+    close_date,
+    position: id,
+    late: false,
+    organization: null,
+    contact: null,
+    created_at: '',
+    updated_at: '',
   }
 }
 
@@ -104,7 +120,12 @@ describe('useMoveDeal', () => {
 
   it('puts the card back and restores the totals when the save fails', async () => {
     const before = makeBoard()
-    const { client, result } = setup(() => new Response(JSON.stringify({ message: 'Something went wrong while saving. Try again.', fields: {} }), { status: 500 }))
+    const { client, result } = setup(
+      () =>
+        new Response(JSON.stringify({ message: 'Something went wrong while saving. Try again.', fields: {} }), {
+          status: 500,
+        }),
+    )
     act(() => result.current.move(2, 'won', null))
     expect(col(client.getQueryData<Pipeline>(keys.pipeline)!, 'won').count).toBe(61)
     await waitFor(() => expect(col(client.getQueryData<Pipeline>(keys.pipeline)!, 'won').count).toBe(60))

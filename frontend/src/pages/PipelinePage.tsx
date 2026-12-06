@@ -15,7 +15,8 @@ export function PipelinePage() {
   const [adding, setAdding] = useState(false)
   const [find, setFind] = useState('')
   const board = query.data
-  const matches = board && find.trim() ? board.columns.flatMap((c) => c.deals).filter((d) => matchesFind(d, find)).length : null
+  const matches =
+    board && find.trim() ? board.columns.flatMap((c) => c.deals).filter((d) => matchesFind(d, find)).length : null
 
   return (
     <>
@@ -26,7 +27,13 @@ export function PipelinePage() {
           <>
             <div className="search-box header-search">
               <Icon name="search" small />
-              <input type="search" aria-label="Find a deal" placeholder="Find a deal" value={find} onChange={(e) => setFind(e.target.value)} />
+              <input
+                type="search"
+                aria-label="Find a deal"
+                placeholder="Find a deal"
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+              />
             </div>
             <span className="sr-only" aria-live="polite">
               {matches === null ? '' : `${matches} ${matches === 1 ? 'deal matches' : 'deals match'}`}
@@ -58,10 +65,14 @@ export function PipelinePage() {
             <p className="g">
               Expected revenue <b data-testid="open-expected">{formatMoney(board.open.expected)}</b>
             </p>
-            <div className="seg" role="img" aria-label={`Share of open value: ${OPEN_STAGES.map((s) => {
-              const c = board.columns.find((col) => col.stage === s)!
-              return `${STAGE_LABELS[s]} ${board.open.value ? Math.round((c.value / board.open.value) * 100) : 0}%`
-            }).join(', ')}`}>
+            <div
+              className="seg"
+              role="img"
+              aria-label={`Share of open value: ${OPEN_STAGES.map((s) => {
+                const c = board.columns.find((col) => col.stage === s)!
+                return `${STAGE_LABELS[s]} ${board.open.value ? Math.round((c.value / board.open.value) * 100) : 0}%`
+              }).join(', ')}`}
+            >
               {OPEN_STAGES.map((s) => {
                 const c = board.columns.find((col) => col.stage === s)!
                 return <i key={s} style={{ flex: c.value || 0.0001, background: STAGE_COLORS[s].onDark }} />

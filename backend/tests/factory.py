@@ -17,7 +17,9 @@ def org(engine, name="Kestrel Logistics", **values):
 
 def contact(engine, name="Dana Okafor", **values):
     with engine.begin() as conn:
-        return conn.execute(insert(contacts).values(name=name, status=values.pop("status", "lead"), **values)).inserted_primary_key[0]
+        return conn.execute(
+            insert(contacts).values(name=name, status=values.pop("status", "lead"), **values)
+        ).inserted_primary_key[0]
 
 
 def deal(engine, name="Warehouse scanners", stage="new", value=10_000, history=None, created_at=None, **values):
@@ -27,7 +29,9 @@ def deal(engine, name="Warehouse scanners", stage="new", value=10_000, history=N
     values.setdefault("position", 0)
     with engine.begin() as conn:
         deal_id = conn.execute(
-            insert(deals).values(name=name, stage=stage, value=value, created_at=created_at, updated_at=created_at, **values)
+            insert(deals).values(
+                name=name, stage=stage, value=value, created_at=created_at, updated_at=created_at, **values
+            )
         ).inserted_primary_key[0]
         steps = history or [(stage, created_at)]
         previous = None
@@ -56,4 +60,4 @@ def ids(engine, table, *where):
         return [r.id for r in conn.execute(select(table.c.id).where(*where))]
 
 
-__all__ = ["org", "contact", "deal", "activity", "row", "ids", "date", "datetime"]
+__all__ = ["activity", "contact", "date", "datetime", "deal", "ids", "org", "row"]

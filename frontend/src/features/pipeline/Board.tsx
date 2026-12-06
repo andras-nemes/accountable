@@ -56,7 +56,9 @@ const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
   const own = activeEntry ? containerIdOf(activeEntry) : undefined
   const all = context.droppableContainers
   const keep = (entry: DroppableContainer) =>
-    horizontal ? containerIdOf(entry) !== own : containerIdOf(entry) === own && entry.data.current?.sortable !== undefined
+    horizontal
+      ? containerIdOf(entry) !== own
+      : containerIdOf(entry) === own && entry.data.current?.sortable !== undefined
   const filtered = {
     getEnabled: () => all.getEnabled().filter(keep),
     get: (id: UniqueIdentifier) => all.get(id),
@@ -103,7 +105,8 @@ export function Board({ board, find = '' }: { board: Pipeline; find?: string }) 
     return `${STAGE_LABELS[stage]}, position ${index < 0 ? 1 : index + 1} of ${Math.max(current[stage].length, 1)}`
   }
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+    onDragStart: ({ active }) =>
+      `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
     onDragOver: ({ active, over }) => `${nameOf(active.id)} is over ${placeOf(over?.id)}.`,
     onDragEnd: ({ active, over }) => `${nameOf(active.id)} dropped in ${placeOf(over?.id)}.`,
     onDragCancel: ({ active }) => `Move cancelled. ${nameOf(active.id)} is back where it was.`,

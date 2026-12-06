@@ -1,5 +1,5 @@
 import { tableFeatures, useTable, createColumnHelper } from '@tanstack/react-table'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react'
 import { formatNumber } from '../lib/format'
 import { Icon } from './Icon'
 import { EmptyState, ErrorState, SkeletonRows } from './States'
@@ -72,11 +72,10 @@ export function DataTable<T extends { id: number }>({
 }) {
   // Search after a short pause in typing.
   const [text, setText] = useState(search)
-  const latest = useRef(onSearch)
-  latest.current = onSearch
+  const searchNow = useEffectEvent((q: string) => onSearch(q))
   useEffect(() => {
     if (text === search) return
-    const timer = setTimeout(() => latest.current(text), SEARCH_DELAY_MS)
+    const timer = setTimeout(() => searchNow(text), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [text, search])
 
@@ -117,7 +116,12 @@ export function DataTable<T extends { id: number }>({
           />
         </div>
         {toolbar}
-        <span className="muted" style={{ marginLeft: 'auto', fontSize: 13 }} aria-live="polite" data-testid="result-count">
+        <span
+          className="muted"
+          style={{ marginLeft: 'auto', fontSize: 13 }}
+          aria-live="polite"
+          data-testid="result-count"
+        >
           {loading && rows.length === 0 ? 'Loading…' : `${formatNumber(total)} ${total === 1 ? 'result' : 'results'}`}
         </span>
       </div>
@@ -144,7 +148,11 @@ export function DataTable<T extends { id: number }>({
                         <button type="button" onClick={() => sortBy(column.id)}>
                           {column.header}
                           <Icon name={active ? (sort.order === 'asc' ? 'arrowUp' : 'arrowDown') : 'sort'} small />
-                          {active && <span className="sr-only">{sort.order === 'asc' ? ', sorted ascending' : ', sorted descending'}</span>}
+                          {active && (
+                            <span className="sr-only">
+                              {sort.order === 'asc' ? ', sorted ascending' : ', sorted descending'}
+                            </span>
+                          )}
                         </button>
                       ) : (
                         column.header

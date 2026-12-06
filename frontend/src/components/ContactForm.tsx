@@ -2,7 +2,7 @@ import type { Contact, Ref } from '../api/types'
 import { contactSchema, type ContactPayload } from '../lib/validation'
 import { FormError, FormField } from './FormField'
 import { RecordPicker } from './RecordPicker'
-import { messageOf, useRecordForm } from './useRecordForm'
+import { idOf, messageOf, useRecordForm } from './useRecordForm'
 
 interface Values {
   name: string
@@ -11,6 +11,17 @@ interface Values {
   job_title: string
   organization_id: string
   status: string
+}
+
+function startingValues(record: Contact | undefined, organization: Ref | null): Values {
+  return {
+    name: record?.name ?? '',
+    email: record?.email ?? '',
+    phone: record?.phone ?? '',
+    job_title: record?.job_title ?? '',
+    organization_id: idOf(organization),
+    status: record?.status ?? 'lead',
+  }
 }
 
 export function ContactForm({
@@ -28,14 +39,7 @@ export function ContactForm({
   const current = record?.organization ?? organization ?? null
   const { form, onSubmit, formError, errors, submitting } = useRecordForm<Values, ContactPayload>({
     schema: contactSchema,
-    defaultValues: {
-      name: record?.name ?? '',
-      email: record?.email ?? '',
-      phone: record?.phone ?? '',
-      job_title: record?.job_title ?? '',
-      organization_id: current ? String(current.id) : '',
-      status: record?.status ?? 'lead',
-    },
+    defaultValues: startingValues(record, current),
     save: onSave,
   })
   const e = errors as Record<string, { message?: unknown }>
@@ -55,7 +59,9 @@ export function ContactForm({
           {(props) => <input {...props} {...form.register('job_title')} />}
         </FormField>
         <FormField label="Organization" error={messageOf(e, 'organization_id')}>
-          {(props) => <RecordPicker {...props} {...form.register('organization_id')} kind="organizations" current={current} />}
+          {(props) => (
+            <RecordPicker {...props} {...form.register('organization_id')} kind="organizations" current={current} />
+          )}
         </FormField>
         <FormField label="Status" required error={messageOf(e, 'status')}>
           {(props) => (

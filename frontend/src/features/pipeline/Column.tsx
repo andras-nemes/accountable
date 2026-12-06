@@ -39,7 +39,11 @@ export function Column({
   const share = open && openValue > 0 ? column.value / openValue : 0
   const headingId = `col-${column.stage}`
   return (
-    <section className={`col${open ? '' : ' closed'}${isOver ? ' over' : ''}`} aria-labelledby={headingId} data-stage={column.stage}>
+    <section
+      className={`col${open ? '' : ' closed'}${isOver ? ' over' : ''}`}
+      aria-labelledby={headingId}
+      data-stage={column.stage}
+    >
       <header className="ch">
         <h2 className="n" id={headingId}>
           <span className="dot" style={{ background: colors.fill }} aria-hidden="true" />
@@ -66,7 +70,11 @@ export function Column({
       </header>
       <div className="col-body">
         {adding && <QuickAddDeal stage={column.stage} onDone={doneAdding} />}
-        <SortableContext id={columnId(column.stage)} items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext
+          id={columnId(column.stage)}
+          items={deals.map((d) => d.id)}
+          strategy={verticalListSortingStrategy}
+        >
           <ul ref={setNodeRef} className="cards" aria-label={`${column.label} deals`}>
             {deals.map((deal) => (
               <DealCard key={deal.id} deal={deal} today={today} onMove={onMove} />

@@ -14,6 +14,9 @@ dependencies = [
 dev = [
     "pytest>=8",
     "httpx2>=2.18.0",
+    "ruff>=0.17.6",
+    "ty>=1.2.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [build-system]
@@ -27,3 +30,29 @@ module-root = "backend"
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+src = ["backend"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+# Ruff's default rules, plus C901: no function more complex than the limit below
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.environment]
+root = ["backend"]
+
+[tool.coverage.run]
+source = ["accountable"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

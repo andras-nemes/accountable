@@ -30,7 +30,15 @@ export function QuickAddDeal({ stage, onDone }: { stage: Stage; onDone: () => vo
   )
 }
 
-function QuickForm({ stage, onSave, onCancel }: { stage: Stage; onSave: (p: DealPayload) => Promise<void>; onCancel: () => void }) {
+function QuickForm({
+  stage,
+  onSave,
+  onCancel,
+}: {
+  stage: Stage
+  onSave: (p: DealPayload) => Promise<void>
+  onCancel: () => void
+}) {
   const { form, onSubmit, formError, errors, submitting } = useRecordForm<Values, DealPayload>({
     schema: dealSchema,
     defaultValues: { name: '', value: '', organization_id: '', contact_id: '', stage },
@@ -39,41 +47,48 @@ function QuickForm({ stage, onSave, onCancel }: { stage: Stage; onSave: (p: Deal
   useEffect(() => form.setFocus('name'), [form])
   const e = errors as Record<string, { message?: unknown }>
   return (
-    <form
-      className="quick"
-      onSubmit={onSubmit}
-      noValidate
-      aria-label={`New deal in ${STAGE_LABELS[stage]}`}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          onCancel()
-        }
-      }}
-    >
-      <p className="qh">
-        New deal <span>Starts at {STAGE_LABELS[stage]}, {USUAL_PROBABILITY[stage]}%</span>
-      </p>
-      <FormField label="Name" required error={messageOf(e, 'name')}>
-        {(props) => <input {...props} {...form.register('name')} />}
-      </FormField>
-      <FormField label="Value, US dollars" required error={messageOf(e, 'value')}>
-        {(props) => <input {...props} {...form.register('value')} inputMode="numeric" className="mono" placeholder="0" />}
-      </FormField>
-      <FormField label="Organization" error={messageOf(e, 'organization_id')}>
-        {(props) => <RecordPicker {...props} {...form.register('organization_id')} kind="organizations" emptyLabel="Choose…" />}
-      </FormField>
-      <FormField label="Main contact" error={messageOf(e, 'contact_id')}>
-        {(props) => <RecordPicker {...props} {...form.register('contact_id')} kind="contacts" emptyLabel="Choose…" />}
-      </FormField>
-      <FormError message={formError} />
-      <div className="btns">
-        <button type="submit" className="btn small primary" disabled={submitting}>
-          Add
-        </button>
-        <button type="button" className="btn small on-page" onClick={onCancel}>
-          Cancel
-        </button>
+    <form className="quick" onSubmit={onSubmit} noValidate aria-label={`New deal in ${STAGE_LABELS[stage]}`}>
+      {/* Catches Escape from any field in the form, to cancel it */}
+      <div
+        role="presentation"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onCancel()
+          }
+        }}
+      >
+        <p className="qh">
+          New deal{' '}
+          <span>
+            Starts at {STAGE_LABELS[stage]}, {USUAL_PROBABILITY[stage]}%
+          </span>
+        </p>
+        <FormField label="Name" required error={messageOf(e, 'name')}>
+          {(props) => <input {...props} {...form.register('name')} />}
+        </FormField>
+        <FormField label="Value, US dollars" required error={messageOf(e, 'value')}>
+          {(props) => (
+            <input {...props} {...form.register('value')} inputMode="numeric" className="mono" placeholder="0" />
+          )}
+        </FormField>
+        <FormField label="Organization" error={messageOf(e, 'organization_id')}>
+          {(props) => (
+            <RecordPicker {...props} {...form.register('organization_id')} kind="organizations" emptyLabel="Choose…" />
+          )}
+        </FormField>
+        <FormField label="Main contact" error={messageOf(e, 'contact_id')}>
+          {(props) => <RecordPicker {...props} {...form.register('contact_id')} kind="contacts" emptyLabel="Choose…" />}
+        </FormField>
+        <FormError message={formError} />
+        <div className="btns">
+          <button type="submit" className="btn small primary" disabled={submitting}>
+            Add
+          </button>
+          <button type="button" className="btn small on-page" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
       </div>
     </form>
   )

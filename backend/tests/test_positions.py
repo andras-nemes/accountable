@@ -1,5 +1,7 @@
 """Card positions in a pipeline column."""
 
+from itertools import pairwise
+
 from accountable.positions import GAP, between, place, renumber, top
 
 COLUMN = [(1, 1000), (2, 2000), (3, 3000)]
@@ -50,7 +52,7 @@ def test_renumbers_when_the_gaps_run_out():
     assert order_after(tight, 9, position, renumbered) == [1, 9, 2, 3]
     # Every gap is wide again.
     positions = sorted([p for _, p in renumbered] + [position])
-    assert all(b - a >= 2 for a, b in zip(positions, positions[1:]))
+    assert all(b - a >= 2 for a, b in pairwise(positions))
 
 
 def test_many_drops_in_the_same_place_keep_the_order():

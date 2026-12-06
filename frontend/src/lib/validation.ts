@@ -88,7 +88,11 @@ export const dealValue: Check = (value) => wholeNumber(value, 0, 100_000_000, VA
 export const probability: Check = (value) =>
   value === undefined ? undefined : wholeNumber(value, 0, 100, PROBABILITY_MESSAGE, 'Enter a probability')
 
-export function choice(options: readonly string[], message: string, { required = true, fallback }: { required?: boolean; fallback?: string } = {}): Check {
+export function choice(
+  options: readonly string[],
+  message: string,
+  { required = true, fallback }: { required?: boolean; fallback?: string } = {},
+): Check {
   return (value) => {
     if (value === undefined && fallback !== undefined) return fallback
     if (isBlank(value) && !required) return null

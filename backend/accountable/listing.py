@@ -4,6 +4,7 @@ Each table gives the columns its search looks in and a fixed list of columns it 
 sorted by. Anything else is refused.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -36,7 +37,7 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def search_clause(columns: list[ColumnElement], q: str) -> ColumnElement | None:
+def search_clause(columns: Sequence[ColumnElement], q: str) -> ColumnElement | None:
     q = q.strip()
     if not q:
         return None
@@ -61,7 +62,7 @@ def run_list(
     query: Select,
     *,
     params: ListParams,
-    search: list[ColumnElement],
+    search: Sequence[ColumnElement],
     sortables: dict[str, Sortable],
     default_sort: tuple[str, str],
     tiebreak: ColumnElement,
@@ -92,5 +93,3 @@ def text(column: ColumnElement) -> Sortable:
 
 def plain(column: ColumnElement) -> Sortable:
     return Sortable(column)
-
-

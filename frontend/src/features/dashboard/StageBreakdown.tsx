@@ -7,7 +7,9 @@ import { STAGE_COLORS } from '../../lib/stages'
 export function StageBreakdown({ stages }: { stages: Dashboard['stages'] }) {
   const top = Math.max(1, ...stages.map((s) => s.value))
   const summary = `Open pipeline by stage. ${stages
-    .map((s) => `${s.label}: ${formatNumber(s.count)} deals, ${formatMoney(s.value)}, expected ${formatMoney(s.expected)}`)
+    .map(
+      (s) => `${s.label}: ${formatNumber(s.count)} deals, ${formatMoney(s.value)}, expected ${formatMoney(s.expected)}`,
+    )
     .join('. ')}.`
   return (
     <div className="breakdown">
@@ -31,7 +33,12 @@ export function StageBreakdown({ stages }: { stages: Dashboard['stages'] }) {
               </p>
               <div className="tower">
                 <i style={{ height: `${Math.max(2, (s.value / top) * 100)}%`, background: 'rgba(205,216,219,.2)' }} />
-                <i style={{ height: `${Math.max(2, (s.expected / top) * 100)}%`, background: STAGE_COLORS[s.stage].onDark }} />
+                <i
+                  style={{
+                    height: `${Math.max(2, (s.expected / top) * 100)}%`,
+                    background: STAGE_COLORS[s.stage].onDark,
+                  }}
+                />
               </div>
             </div>
           ))}

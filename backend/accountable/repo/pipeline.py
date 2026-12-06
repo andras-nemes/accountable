@@ -29,9 +29,11 @@ def board(engine: Engine, today: date) -> dict:
                 ).group_by(deals.c.stage)
             )
         }
-        open_rows = conn.execute(
-            base_query().where(deals.c.stage.in_(OPEN_STAGES)).order_by(deals.c.position, deals.c.id)
-        ).mappings().all()
+        open_rows = (
+            conn.execute(base_query().where(deals.c.stage.in_(OPEN_STAGES)).order_by(deals.c.position, deals.c.id))
+            .mappings()
+            .all()
+        )
         # When each deal entered its current stage: its latest stage change.
         entered = (
             select(stage_changes.c.deal_id, func.max(stage_changes.c.changed_at).label("at"))
@@ -47,9 +49,11 @@ def board(engine: Engine, today: date) -> dict:
                 .order_by(entered.c.at.is_(None), entered.c.at.desc(), deals.c.id.desc())
                 .limit(CLOSED_LIMIT)
             )
-            closed_rows += conn.execute(
-                base_query().where(deals.c.id.in_(latest)).order_by(deals.c.position, deals.c.id)
-            ).mappings().all()
+            closed_rows += (
+                conn.execute(base_query().where(deals.c.id.in_(latest)).order_by(deals.c.position, deals.c.id))
+                .mappings()
+                .all()
+            )
 
     cards: dict[str, list[dict]] = {stage: [] for stage in STAGES}
     for row in [*open_rows, *closed_rows]:
@@ -70,14 +74,14 @@ def board(engine: Engine, today: date) -> dict:
                 "more": max(0, count - len(cards[stage])),
             }
         )
-    open_columns = [c for c in columns if c["stage"] in OPEN_STAGES]
+    open_totals = [totals[stage] for stage in OPEN_STAGES if stage in totals]
     return {
         "today": today.isoformat(),
         "columns": columns,
         "open": {
-            "count": sum(c["count"] for c in open_columns),
-            "value": sum(c["value"] for c in open_columns),
-            "expected": sum(c["expected"] for c in open_columns),
-            "late": sum(1 for c in open_columns for d in c["deals"] if d["late"]),
+            "count": sum(total.count for total in open_totals),
+            "value": sum(total.value for total in open_totals),
+            "expected": sum(total.weighted / 100 for total in open_totals),
+            "late": sum(1 for stage in OPEN_STAGES for deal in cards[stage] if deal["late"]),
         },
     }

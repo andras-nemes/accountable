@@ -4,8 +4,18 @@ import type { Deal } from '../../api/types'
 import { matchesFind } from './Board'
 
 const deal = {
-  id: 1, name: 'Store rollout, phase 1', stage: 'qualified', value: 1, probability: 25, close_date: null, position: 0, late: false,
-  organization: { id: 2, name: 'Pepper & Pine' }, contact: { id: 3, name: 'Priya Shah' }, created_at: '', updated_at: '',
+  id: 1,
+  name: 'Store rollout, phase 1',
+  stage: 'qualified',
+  value: 1,
+  probability: 25,
+  close_date: null,
+  position: 0,
+  late: false,
+  organization: { id: 2, name: 'Pepper & Pine' },
+  contact: { id: 3, name: 'Priya Shah' },
+  created_at: '',
+  updated_at: '',
 } as Deal
 
 describe('Find a deal', () => {

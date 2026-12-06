@@ -28,7 +28,15 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 }
 
 /** A quiet placeholder while data loads. */
-export function Skeleton({ width = '100%', height = 14, style }: { width?: number | string; height?: number; style?: React.CSSProperties }) {
+export function Skeleton({
+  width = '100%',
+  height = 14,
+  style,
+}: {
+  width?: number | string
+  height?: number
+  style?: React.CSSProperties
+}) {
   return <span className="skeleton" aria-hidden="true" style={{ display: 'block', width, height, ...style }} />
 }
 

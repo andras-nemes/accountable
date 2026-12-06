@@ -50,18 +50,34 @@ class StageChange:
     to_stage: str
     probability: int
     close_date: date | None
-    contact_becomes_customer: bool
+    new_customer_id: int | None  # the main contact, when winning the deal makes them a customer
 
 
 def change_stage(
     *,
+    from_stage: str,
+    to_stage: str,
+    close_date: date | None,
+    contact_id: int | None,
+    today: date,
+) -> StageChange | None:
+    """The stage rules for a deal moving from one stage to another, or None when the stage doesn't change."""
+    if from_stage == to_stage:
+        return None
+    return enter_stage(
+        from_stage=from_stage, to_stage=to_stage, close_date=close_date, contact_id=contact_id, today=today
+    )
+
+
+def enter_stage(
+    *,
     from_stage: str | None,
     to_stage: str,
     close_date: date | None,
-    has_contact: bool,
+    contact_id: int | None,
     today: date,
-) -> StageChange | None:
-    """Applies the stage rules. Returns None when the stage doesn't change.
+) -> StageChange:
+    """Applies the stage rules to a deal entering `to_stage`.
 
     `from_stage` is None when the deal is being created.
 
@@ -73,15 +89,13 @@ def change_stage(
     """
     if to_stage not in STAGES:
         raise ValueError(f"Unknown stage: {to_stage}")
-    if from_stage == to_stage:
-        return None
     new_close_date = today if to_stage in CLOSED_STAGES else close_date
     return StageChange(
         from_stage=from_stage,
         to_stage=to_stage,
         probability=USUAL_PROBABILITY[to_stage],
         close_date=new_close_date,
-        contact_becomes_customer=(to_stage == "won" and has_contact),
+        new_customer_id=contact_id if to_stage == "won" else None,
     )
 
 

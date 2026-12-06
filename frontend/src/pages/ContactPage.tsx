@@ -27,7 +27,8 @@ export function ContactPage() {
 
   if (id === null) return <RecordError section="Contacts" to="/contacts" error={NOT_A_RECORD} onRetry={() => {}} />
   if (query.isPending) return <RecordLoading section="Contacts" to="/contacts" />
-  if (query.isError) return <RecordError section="Contacts" to="/contacts" error={query.error} onRetry={() => query.refetch()} />
+  if (query.isError)
+    return <RecordError section="Contacts" to="/contacts" error={query.error} onRetry={() => query.refetch()} />
   const contact = query.data
 
   return (
@@ -60,7 +61,12 @@ export function ContactPage() {
             <Details
               items={[
                 ['Status', <StatusBadge key="s" status={contact.status} />],
-                ['Organization', contact.organization ? <Link to={`/organizations/${contact.organization.id}`}>{contact.organization.name}</Link> : null],
+                [
+                  'Organization',
+                  contact.organization ? (
+                    <Link to={`/organizations/${contact.organization.id}`}>{contact.organization.name}</Link>
+                  ) : null,
+                ],
                 ['Job title', contact.job_title],
                 ['Email', contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : null],
                 ['Phone', contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : null],
@@ -71,7 +77,11 @@ export function ContactPage() {
             <h2 id="deals-heading">
               Deals <small>{contact.deals.length}</small>
             </h2>
-            {contact.deals.length === 0 ? <EmptyState>Not the main contact on any deal yet.</EmptyState> : <DealList deals={contact.deals} />}
+            {contact.deals.length === 0 ? (
+              <EmptyState>Not the main contact on any deal yet.</EmptyState>
+            ) : (
+              <DealList deals={contact.deals} />
+            )}
           </section>
         </div>
         <section className="panel" aria-labelledby="timeline-heading">
@@ -98,7 +108,11 @@ export function ContactPage() {
           }}
         />
       </RecordDialog>
-      <RecordDialog open={open === 'log'} onOpenChange={(o) => !o && close()} title={`Log activity with ${contact.name}`}>
+      <RecordDialog
+        open={open === 'log'}
+        onOpenChange={(o) => !o && close()}
+        title={`Log activity with ${contact.name}`}
+      >
         <ActivityForm
           contact={{ id: contact.id, name: contact.name }}
           onCancel={close}

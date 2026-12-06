@@ -15,7 +15,7 @@ from sqlalchemy import Connection, Engine, and_, case, func, select
 
 from accountable.db import activities, deals, stage_changes
 from accountable.repo import activities as activity_repo
-from accountable.repo.timeline import merge_entries, stage_change_query, activity_entry, stage_change_entry
+from accountable.repo.timeline import activity_entry, merge_entries, stage_change_entry, stage_change_query
 from accountable.stages import FUNNEL_INDEX, FUNNEL_STAGES, LABELS, OPEN_STAGES
 
 RECENT_LIMIT = 10
@@ -108,9 +108,7 @@ def open_by_stage(conn: Connection) -> list[dict]:
 
 def late_count(conn: Connection, today: date) -> int:
     return conn.execute(
-        select(func.count())
-        .select_from(deals)
-        .where(deals.c.stage.in_(OPEN_STAGES), deals.c.close_date < today)
+        select(func.count()).select_from(deals).where(deals.c.stage.in_(OPEN_STAGES), deals.c.close_date < today)
     ).scalar_one()
 
 

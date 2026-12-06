@@ -29,37 +29,45 @@ export function buildPath(path: string, query?: Query): string {
   return `/api${path}${text ? `?${text}` : ''}`
 }
 
-export async function api<T>(
-  path: string,
-  options: { method?: string; body?: unknown; query?: Query; signal?: AbortSignal } = {},
-): Promise<T> {
-  let response: Response
+type RequestOptions = { method?: string; body?: unknown; query?: Query; signal?: AbortSignal }
+
+async function send(path: string, options: RequestOptions): Promise<Response> {
+  const hasBody = options.body !== undefined
   try {
-    response = await fetch(buildPath(path, options.query), {
+    return await fetch(buildPath(path, options.query), {
       method: options.method ?? 'GET',
-      headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+      body: hasBody ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     })
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error
     throw new ApiError(0, OFFLINE_MESSAGE)
   }
-  if (response.status === 204) return undefined as T
-  let body: unknown = null
+}
+
+async function readBody(response: Response): Promise<unknown> {
   try {
-    body = await response.json()
+    return await response.json()
   } catch {
-    body = null
+    return null
   }
-  if (!response.ok) {
-    // The Vite proxy answers 502/504 when the backend isn't running.
-    if (response.status === 502 || response.status === 503 || response.status === 504 || body === null) {
-      throw new ApiError(0, OFFLINE_MESSAGE)
-    }
-    const problem = body as { message?: string; fields?: Record<string, string> }
-    throw new ApiError(response.status, problem.message ?? 'Something went wrong. Try again.', problem.fields ?? {})
-  }
+}
+
+// The Vite proxy answers 502 to 504 when the backend isn't running.
+const BACKEND_DOWN = new Set([502, 503, 504])
+
+function failure(status: number, body: unknown): ApiError {
+  if (BACKEND_DOWN.has(status) || body === null) return new ApiError(0, OFFLINE_MESSAGE)
+  const problem = body as { message?: string; fields?: Record<string, string> }
+  return new ApiError(status, problem.message ?? 'Something went wrong. Try again.', problem.fields ?? {})
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await send(path, options)
+  if (response.status === 204) return undefined as T
+  const body = await readBody(response)
+  if (!response.ok) throw failure(response.status, body)
   return body as T
 }
 

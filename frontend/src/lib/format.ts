@@ -77,9 +77,13 @@ export function formatLongDate(iso: string, locale?: string): string {
 
 /** A stored UTC time in the browser's local time. */
 export function formatDateTime(iso: string, locale?: string): string {
-  return dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(
-    new Date(iso),
-  )
+  return dateFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso))
 }
 
 export function formatTime(iso: string, locale?: string): string {

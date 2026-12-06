@@ -52,3 +52,8 @@ export function messageOf(errors: Record<string, { message?: unknown } | undefin
   const message = errors[name]?.message
   return typeof message === 'string' ? message : undefined
 }
+
+/** A linked record's id as a picker's value, or empty for none. */
+export function idOf(ref: { id: number } | null): string {
+  return ref ? String(ref.id) : ''
+}

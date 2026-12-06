@@ -1,7 +1,7 @@
 """`python -m accountable.seed`: empties the database and fills it again.
 
-    --large             load the performance data instead of the sample data
-    --today YYYY-MM-DD  work the dates out from this day instead of today
+--large             load the performance data instead of the sample data
+--today YYYY-MM-DD  work the dates out from this day instead of today
 """
 
 import argparse
@@ -28,8 +28,12 @@ def reset(today: date, large: bool = False) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="npm run seed --", description="Reset Accountable's data.")
-    parser.add_argument("--large", action="store_true", help="load about 5,000 contacts, 2,000 deals and 20,000 activities")
-    parser.add_argument("--today", type=date.fromisoformat, default=None, help="date the data from this day (YYYY-MM-DD)")
+    parser.add_argument(
+        "--large", action="store_true", help="load about 5,000 contacts, 2,000 deals and 20,000 activities"
+    )
+    parser.add_argument(
+        "--today", type=date.fromisoformat, default=None, help="date the data from this day (YYYY-MM-DD)"
+    )
     args = parser.parse_args(argv)
     started = time.perf_counter()
     reset(args.today or date.today(), large=args.large)

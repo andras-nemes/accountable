@@ -3,7 +3,11 @@ import { FormField } from './FormField'
 
 describe('FormField', () => {
   it('links the label to the field', () => {
-    render(<FormField label="Name" required>{(props) => <input {...props} />}</FormField>)
+    render(
+      <FormField label="Name" required>
+        {(props) => <input {...props} />}
+      </FormField>,
+    )
     const input = screen.getByRole('textbox', { name: 'Name' })
     expect(input).toHaveAttribute('aria-required', 'true')
     expect(input).toHaveAttribute('aria-invalid', 'false')

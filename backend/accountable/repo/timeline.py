@@ -17,20 +17,24 @@ deal_contact = contacts.alias("deal_contact")
 
 
 def stage_change_query():
-    return select(
-        stage_changes.c.id,
-        stage_changes.c.from_stage,
-        stage_changes.c.to_stage,
-        stage_changes.c.changed_at,
-        deals.c.id.label("deal_id"),
-        deals.c.name.label("deal_name"),
-        deal_contact.c.id.label("contact_id"),
-        deal_contact.c.name.label("contact_name"),
-    ).select_from(
-        stage_changes.join(deals, deals.c.id == stage_changes.c.deal_id).outerjoin(
-            deal_contact, deal_contact.c.id == deals.c.contact_id
+    return (
+        select(
+            stage_changes.c.id,
+            stage_changes.c.from_stage,
+            stage_changes.c.to_stage,
+            stage_changes.c.changed_at,
+            deals.c.id.label("deal_id"),
+            deals.c.name.label("deal_name"),
+            deal_contact.c.id.label("contact_id"),
+            deal_contact.c.name.label("contact_name"),
         )
-    ).where(stage_changes.c.from_stage.is_not(None))
+        .select_from(
+            stage_changes.join(deals, deals.c.id == stage_changes.c.deal_id).outerjoin(
+                deal_contact, deal_contact.c.id == deals.c.contact_id
+            )
+        )
+        .where(stage_changes.c.from_stage.is_not(None))
+    )
 
 
 def stage_change_entry(row) -> dict:

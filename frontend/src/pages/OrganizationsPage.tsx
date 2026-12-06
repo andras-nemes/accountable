@@ -27,10 +27,33 @@ export function OrganizationsPage() {
     () => [
       { id: 'name', header: 'Name', sortable: true, cell: (r) => <strong>{r.name}</strong> },
       { id: 'industry', header: 'Industry', sortable: true, cell: (r) => r.industry },
-      { id: 'website', header: 'Website', sortable: true, cell: (r) => <span className="muted">{displayWebsite(r.website)}</span> },
-      { id: 'contacts', header: 'Contacts', sortable: true, numeric: true, cell: (r) => <span className="num">{formatNumber(r.contacts)}</span> },
-      { id: 'open_deals', header: 'Open deals', sortable: true, numeric: true, cell: (r) => <span className="num">{formatNumber(r.open_deals)}</span> },
-      { id: 'open_value', header: 'Open value', sortable: true, numeric: true, cell: (r) => <span className="num">{formatMoney(r.open_value)}</span> },
+      {
+        id: 'website',
+        header: 'Website',
+        sortable: true,
+        cell: (r) => <span className="muted">{displayWebsite(r.website)}</span>,
+      },
+      {
+        id: 'contacts',
+        header: 'Contacts',
+        sortable: true,
+        numeric: true,
+        cell: (r) => <span className="num">{formatNumber(r.contacts)}</span>,
+      },
+      {
+        id: 'open_deals',
+        header: 'Open deals',
+        sortable: true,
+        numeric: true,
+        cell: (r) => <span className="num">{formatNumber(r.open_deals)}</span>,
+      },
+      {
+        id: 'open_value',
+        header: 'Open value',
+        sortable: true,
+        numeric: true,
+        cell: (r) => <span className="num">{formatMoney(r.open_value)}</span>,
+      },
     ],
     [],
   )
@@ -79,14 +102,23 @@ export function OrganizationsPage() {
             record={dialog.mode === 'edit' ? dialog.record : undefined}
             onCancel={() => setDialog(null)}
             onSave={async (payload) => {
-              await save.mutateAsync({ id: dialog.mode === 'edit' ? dialog.record.id : undefined, data: { ...payload } })
+              await save.mutateAsync({
+                id: dialog.mode === 'edit' ? dialog.record.id : undefined,
+                data: { ...payload },
+              })
               setDialog(null)
             }}
           />
         )}
       </RecordDialog>
       {deleting && (
-        <ConfirmDelete kind="organizations" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <ConfirmDelete
+          kind="organizations"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       )}
     </>
   )

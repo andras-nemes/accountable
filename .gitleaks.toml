@@ -1,0 +1,13 @@
+# gitleaks, run by `npm run check`: it scans every commit on every branch, and every file in
+# the working folder, with gitleaks' own rules.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env, where local secrets belong, and the installed packages"
+paths = [
+  '''^\.env$''',
+  '''(^|/)node_modules/''',
+  '''^\.venv/''',
+]

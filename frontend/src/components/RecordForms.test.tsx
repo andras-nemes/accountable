@@ -8,14 +8,26 @@ import { DealForm } from './DealForm'
 import { OrganizationForm } from './OrganizationForm'
 
 beforeEach(() => {
-  mockFetch({ '/api/options/organizations': [{ id: 4, name: 'Kestrel Logistics' }], '/api/options/contacts': [], '/api/options/deals': [] })
+  mockFetch({
+    '/api/options/organizations': [{ id: 4, name: 'Kestrel Logistics' }],
+    '/api/options/contacts': [],
+    '/api/options/deals': [],
+  })
 })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the record forms', () => {
   it('link every label to its field', async () => {
     renderWithProviders(<DealForm onSave={vi.fn()} onCancel={vi.fn()} />)
-    for (const name of ['Name', 'Organization', 'Main contact', 'Stage', 'Value, US dollars', 'Probability, %', 'Close date']) {
+    for (const name of [
+      'Name',
+      'Organization',
+      'Main contact',
+      'Stage',
+      'Value, US dollars',
+      'Probability, %',
+      'Close date',
+    ]) {
       expect(screen.getByLabelText(new RegExp(`^${name.replace(/[,%]/g, (c) => `\\${c}`)}`))).toBeInTheDocument()
     }
   })
@@ -41,11 +53,20 @@ describe('the record forms', () => {
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Kestrel Logistics')
     await user.type(screen.getByRole('textbox', { name: /^Website/ }), 'kestrel.com')
     await user.click(screen.getByRole('button', { name: 'Add organization' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Kestrel Logistics', website: 'https://kestrel.com', industry: null, notes: null }))
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        name: 'Kestrel Logistics',
+        website: 'https://kestrel.com',
+        industry: null,
+        notes: null,
+      }),
+    )
   })
 
   it("shows the backend's message under its field and keeps what was typed", async () => {
-    const onSave = vi.fn().mockRejectedValue(new ApiError(422, 'Enter a valid email address', { email: 'Enter a valid email address' }))
+    const onSave = vi
+      .fn()
+      .mockRejectedValue(new ApiError(422, 'Enter a valid email address', { email: 'Enter a valid email address' }))
     const user = userEvent.setup()
     renderWithProviders(<ContactForm onSave={onSave} onCancel={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Priya Shah')

@@ -20,15 +20,33 @@ from accountable.stages import FUNNEL_STAGES, OPEN_STAGES, USUAL_PROBABILITY
 
 ORGANIZATIONS = [
     # key, name, industry, website, notes
-    ("kestrel", "Kestrel Logistics", "Logistics", "kestrel-logistics.com", "Three warehouses in the Midlands. Buys yearly, in March."),
+    (
+        "kestrel",
+        "Kestrel Logistics",
+        "Logistics",
+        "kestrel-logistics.com",
+        "Three warehouses in the Midlands. Buys yearly, in March.",
+    ),
     ("pepper", "Pepper & Pine", "Hospitality", "pepperandpine.com", "Restaurant group, 9 sites and growing."),
     ("halden", "Halden Engineering", "Manufacturing", "haldeneng.com", "Precision parts. Long sales cycle, but loyal."),
     ("brightwater", "Brightwater Clinics", "Healthcare", "brightwaterclinics.com", None),
     ("marlow", "Marlow Studio", "Design", "marlow.studio", "Small team. Tom decides quickly."),
-    ("orla", "Orla Schools Trust", "Education", "orlaschools.org", "Seven schools. Budgets are set in the summer term."),
+    (
+        "orla",
+        "Orla Schools Trust",
+        "Education",
+        "orlaschools.org",
+        "Seven schools. Budgets are set in the summer term.",
+    ),
     ("northwind", "Northwind Bakery", "Food and drink", "northwindbakery.com", None),
     ("cobalt", "Cobalt Freight", "Logistics", "cobaltfreight.com", None),
-    ("juniper", "Juniper Legal", "Professional services", "juniperlegal.com", "Partners meet on the first Monday of the month."),
+    (
+        "juniper",
+        "Juniper Legal",
+        "Professional services",
+        "juniperlegal.com",
+        "Partners meet on the first Monday of the month.",
+    ),
     ("larkspur", "Larkspur Hotels", "Hospitality", "larkspurhotels.com", None),
     ("fernhill", "Fernhill Dental", "Healthcare", "fernhilldental.com", None),
     ("summit", "Summit Outdoor", "Retail", "summitoutdoor.com", "Online shop plus four stores."),
@@ -216,7 +234,12 @@ class Builder:
         for i, stage in enumerate(path):
             when = end if (i == steps - 1 and steps > 1) else start + span * i
             self.changes.append(
-                {"deal_id": deal_id, "from_stage": previous, "to_stage": stage, "changed_at": when.replace(microsecond=0)}
+                {
+                    "deal_id": deal_id,
+                    "from_stage": previous,
+                    "to_stage": stage,
+                    "changed_at": when.replace(microsecond=0),
+                }
             )
             previous = stage
 
@@ -236,8 +259,17 @@ def build(today: date) -> Builder:
     for i, (key, name, industry, website, notes) in enumerate(ORGANIZATIONS, start=1):
         org_ids[key] = i
         created = _at(today - timedelta(days=400 - i * 7), 10)
-        b.orgs.append({"id": i, "name": name, "industry": industry, "website": f"https://{website}",
-                       "notes": notes, "created_at": created, "updated_at": created})
+        b.orgs.append(
+            {
+                "id": i,
+                "name": name,
+                "industry": industry,
+                "website": f"https://{website}",
+                "notes": notes,
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
 
     contact_ids = {}
     domains = {key: website for key, _n, _i, website, _notes in ORGANIZATIONS}
@@ -249,9 +281,19 @@ def build(today: date) -> Builder:
         if key in customers:
             status = "customer"  # winning a deal makes its main contact a customer
         created = _at(today - timedelta(days=380 - i * 5), 11)
-        b.people.append({"id": i, "name": name, "email": email.replace("'", ""), "phone": phone, "job_title": title,
-                         "organization_id": org_ids.get(org), "status": status,
-                         "created_at": created, "updated_at": created})
+        b.people.append(
+            {
+                "id": i,
+                "name": name,
+                "email": email.replace("'", ""),
+                "phone": phone,
+                "job_title": title,
+                "organization_id": org_ids.get(org),
+                "status": status,
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
 
     deal_id = 0
     positions = {stage: 0 for stage in (*OPEN_STAGES, "won", "lost")}
@@ -260,11 +302,21 @@ def build(today: date) -> Builder:
         nonlocal deal_id
         deal_id += 1
         positions[stage] += GAP
-        b.deals.append({
-            "id": deal_id, "name": name, "organization_id": org_ids[org], "contact_id": contact_ids[contact],
-            "stage": stage, "value": value, "probability": USUAL_PROBABILITY[stage], "close_date": close_date,
-            "position": positions[stage], "created_at": created, "updated_at": last_change,
-        })
+        b.deals.append(
+            {
+                "id": deal_id,
+                "name": name,
+                "organization_id": org_ids[org],
+                "contact_id": contact_ids[contact],
+                "stage": stage,
+                "value": value,
+                "probability": USUAL_PROBABILITY[stage],
+                "close_date": close_date,
+                "position": positions[stage],
+                "created_at": created,
+                "updated_at": last_change,
+            }
+        )
         b.history(deal_id, path, created, last_change)
         return deal_id
 
@@ -277,12 +329,13 @@ def build(today: date) -> Builder:
         deal_info[name] = (new_id, contact, stage, created, last)
 
     # Closed deals go in their columns newest first, as they would have been dropped there.
-    closed = [("won", *d, None) for d in WON_DEALS] + [("lost", *d) for d in LOST_DEALS]
+    # A won deal reached Negotiation; a lost one says how far it got.
+    closed = [("won", *d, "negotiation") for d in WON_DEALS] + [("lost", *d) for d in LOST_DEALS]
     closed.sort(key=lambda d: _months_ago(today, d[5], d[6]), reverse=True)
     for stage, name, org, contact, value, months, day, reached in closed:
         close_date = _months_ago(today, months, day)
         created = _at(close_date - timedelta(days=rng.randint(30, 75)), 9, 0)
-        path = _path_to("negotiation" if stage == "won" else reached, rng) + [stage]
+        path = _path_to(reached, rng) + [stage]
         last = _at(close_date, 15, 30)
         new_id = add_deal(name, org, contact, stage, value, close_date, created, path, last)
         deal_info[name] = (new_id, contact, stage, created, last)
@@ -296,23 +349,46 @@ def build(today: date) -> Builder:
             when = created + (last - created) * (pct / 100)
             step = reached[min(n, len(reached) - 1)]
             kind, text = rng.choice(NOTES[step])
-            b.notes.append({
-                "type": kind, "description": text.format(deal=name),
-                "occurred_at": when.replace(microsecond=0, second=0),
-                "contact_id": contact_ids[contact] if n % 2 == 0 else None, "deal_id": d_id,
-                "follow_up_date": None, "done": False,
-            })
+            b.notes.append(
+                {
+                    "type": kind,
+                    "description": text.format(deal=name),
+                    "occurred_at": when.replace(microsecond=0, second=0),
+                    "contact_id": contact_ids[contact] if n % 2 == 0 else None,
+                    "deal_id": d_id,
+                    "follow_up_date": None,
+                    "done": False,
+                }
+            )
         if stage in ("won", "lost"):
             kind, text = NOTES[stage][0]
-            b.notes.append({"type": kind, "description": text.format(deal=name), "occurred_at": last - timedelta(hours=1),
-                            "contact_id": None, "deal_id": d_id, "follow_up_date": None, "done": False})
+            b.notes.append(
+                {
+                    "type": kind,
+                    "description": text.format(deal=name),
+                    "occurred_at": last - timedelta(hours=1),
+                    "contact_id": None,
+                    "deal_id": d_id,
+                    "follow_up_date": None,
+                    "done": False,
+                }
+            )
 
     # Contact-only activities.
     for i, key in enumerate(list(contact_ids)[::3]):
         kind, text = CONTACT_NOTES[i % len(CONTACT_NOTES)]
         when = _at(today - timedelta(days=rng.randint(1, 120)), 10 + i % 7, (i * 13) % 60)
-        b.notes.append({"type": kind, "description": text, "occurred_at": when, "contact_id": contact_ids[key],
-                        "deal_id": None, "follow_up_date": None, "done": False})
+        b.notes.append(
+            {
+                "type": kind,
+                "description": text,
+                "occurred_at": when,
+                "contact_id": contact_ids[key],
+                "deal_id": None,
+                "follow_up_date": None,
+                "done": False,
+            }
+        )
 
     # Follow-ups.
     for n, (deal_name, days, done, text) in enumerate(FOLLOW_UPS):
@@ -320,13 +396,40 @@ def build(today: date) -> Builder:
         due = today + timedelta(days=days)
         # Logged before today and before the due date, at different times of day.
         logged = _at(min(today - timedelta(days=1 + n % 5), due - timedelta(days=3)), 9 + n % 8, (n * 17) % 60)
-        b.notes.append({"type": "note", "description": text, "occurred_at": logged, "contact_id": contact_ids[contact],
-                        "deal_id": d_id, "follow_up_date": today + timedelta(days=days), "done": done})
+        b.notes.append(
+            {
+                "type": "note",
+                "description": text,
+                "occurred_at": logged,
+                "contact_id": contact_ids[contact],
+                "deal_id": d_id,
+                "follow_up_date": today + timedelta(days=days),
+                "done": done,
+            }
+        )
     # A follow-up on a contact with no deal, and one recent call logged yesterday.
-    b.notes.append({"type": "call", "description": "Ask Callum about the spring order", "occurred_at": _at(today - timedelta(days=8), 16),
-                    "contact_id": contact_ids["callum"], "deal_id": None, "follow_up_date": today - timedelta(days=2), "done": False})
-    b.notes.append({"type": "call", "description": "Call: scanner options and pricing", "occurred_at": _at(today - timedelta(days=1), 15, 20),
-                    "contact_id": contact_ids["dana"], "deal_id": deal_info["Warehouse scanners"][0], "follow_up_date": None, "done": False})
+    b.notes.append(
+        {
+            "type": "call",
+            "description": "Ask Callum about the spring order",
+            "occurred_at": _at(today - timedelta(days=8), 16),
+            "contact_id": contact_ids["callum"],
+            "deal_id": None,
+            "follow_up_date": today - timedelta(days=2),
+            "done": False,
+        }
+    )
+    b.notes.append(
+        {
+            "type": "call",
+            "description": "Call: scanner options and pricing",
+            "occurred_at": _at(today - timedelta(days=1), 15, 20),
+            "contact_id": contact_ids["dana"],
+            "deal_id": deal_info["Warehouse scanners"][0],
+            "follow_up_date": None,
+            "done": False,
+        }
+    )
     for note in b.notes:
         note["created_at"] = note["updated_at"] = note["occurred_at"]
     return b

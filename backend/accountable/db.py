@@ -108,9 +108,7 @@ activities = Table(
     Column("done", Boolean, nullable=False, default=False),
     *_timestamps(),
     CheckConstraint("type IN ('note', 'call', 'email')", name="ck_activities_type"),
-    CheckConstraint(
-        "contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_contact_or_deal"
-    ),
+    CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_contact_or_deal"),
     Index("ix_activities_contact_id", "contact_id"),
     Index("ix_activities_deal_id", "deal_id"),
     Index("ix_activities_follow_up", "done", "follow_up_date"),

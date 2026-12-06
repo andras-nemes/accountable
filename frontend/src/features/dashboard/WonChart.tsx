@@ -5,7 +5,12 @@ import { formatMoney, formatMonth, formatMonthYear, formatNumber, formatPercent 
 
 /** Deals won by month, with the win rate and the average deal. */
 export function WonChart({ months, won }: { months: Dashboard['months']; won: Dashboard['deals_won'] }) {
-  const data = months.map((m) => ({ label: formatMonth(m.month, undefined, 'narrow'), month: formatMonth(m.month), count: m.count, current: m.current }))
+  const data = months.map((m) => ({
+    label: formatMonth(m.month, undefined, 'narrow'),
+    month: formatMonth(m.month),
+    count: m.count,
+    current: m.current,
+  }))
   const summary = `Deals won by month, last 12 months: ${formatNumber(won.count)} in all${
     won.win_rate !== null ? `, a win rate of ${formatPercent(won.win_rate)}` : ''
   }. ${months.map((m) => `${formatMonth(m.month)} ${m.count}`).join(', ')}.`
@@ -17,15 +22,21 @@ export function WonChart({ months, won }: { months: Dashboard['months']; won: Da
       <div className="figs">
         <div>
           <p className="k">Deals won</p>
-          <p className="v" data-testid="won-count">{formatNumber(won.count)}</p>
+          <p className="v" data-testid="won-count">
+            {formatNumber(won.count)}
+          </p>
         </div>
         <div>
           <p className="k">Win rate</p>
-          <p className="v" data-testid="win-rate">{won.win_rate === null ? '–' : formatPercent(won.win_rate)}</p>
+          <p className="v" data-testid="win-rate">
+            {won.win_rate === null ? '–' : formatPercent(won.win_rate)}
+          </p>
         </div>
         <div>
           <p className="k">Average deal</p>
-          <p className="v" data-testid="average-deal">{won.average === null ? '–' : formatMoney(won.average)}</p>
+          <p className="v" data-testid="average-deal">
+            {won.average === null ? '–' : formatMoney(won.average)}
+          </p>
         </div>
       </div>
       <ChartFrame
@@ -38,13 +49,30 @@ export function WonChart({ months, won }: { months: Dashboard['months']; won: Da
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 20, right: 4, bottom: 0, left: -18 }} accessibilityLayer={false}>
               <CartesianGrid stroke="#E3EAEC" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+              />
+              <YAxis
+                allowDecimals={false}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+              />
               <Tooltip
                 cursor={{ fill: 'rgba(17,138,178,.08)' }}
                 labelFormatter={(_l, payload) => (payload?.[0]?.payload as { month?: string })?.month ?? ''}
                 formatter={(v) => [formatNumber(Number(v)), 'Deals won']}
-                contentStyle={{ borderRadius: 10, border: 0, background: '#073B4C', color: '#fff', fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                contentStyle={{
+                  borderRadius: 10,
+                  border: 0,
+                  background: '#073B4C',
+                  color: '#fff',
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 12,
+                }}
                 itemStyle={{ color: '#fff' }}
                 labelStyle={{ color: '#CDD8DB' }}
               />
@@ -52,7 +80,11 @@ export function WonChart({ months, won }: { months: Dashboard['months']; won: Da
                 {data.map((d) => (
                   <Cell key={d.month} fill={d.current ? '#9DB0B6' : '#118AB2'} />
                 ))}
-                <LabelList dataKey="count" position="top" style={{ fill: '#073B4C', fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+                <LabelList
+                  dataKey="count"
+                  position="top"
+                  style={{ fill: '#073B4C', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

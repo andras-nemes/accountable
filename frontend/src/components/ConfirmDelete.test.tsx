@@ -14,12 +14,18 @@ describe('deleteConsequence', () => {
     expect(deleteConsequence('organizations', { name: 'A', contacts: 1, deals: 0 })).toBe(
       'Its 1 contact will be kept, with no organization.',
     )
-    expect(deleteConsequence('organizations', { name: 'A', contacts: 0, deals: 0 })).toBe('It has no contacts or deals.')
+    expect(deleteConsequence('organizations', { name: 'A', contacts: 0, deals: 0 })).toBe(
+      'It has no contacts or deals.',
+    )
     expect(deleteConsequence('contacts', { name: 'A', activities: 12, deals: 2 })).toBe(
       'Their 12 activities will be deleted. Their 2 deals will be kept, with no main contact.',
     )
-    expect(deleteConsequence('contacts', { name: 'A', activities: 1, deals: 0 })).toBe('Their 1 activity will be deleted.')
-    expect(deleteConsequence('deals', { name: 'A', activities: 8 })).toBe('Its 8 activities and stage history will be deleted.')
+    expect(deleteConsequence('contacts', { name: 'A', activities: 1, deals: 0 })).toBe(
+      'Their 1 activity will be deleted.',
+    )
+    expect(deleteConsequence('deals', { name: 'A', activities: 8 })).toBe(
+      'Its 8 activities and stage history will be deleted.',
+    )
     expect(deleteConsequence('activities', undefined)).toBe('This activity will be deleted.')
   })
 })
@@ -34,10 +40,19 @@ describe('ConfirmDelete', () => {
     const onOpenChange = vi.fn()
     const user = userEvent.setup()
     renderWithProviders(
-      <ConfirmDelete kind="organizations" id={7} name="Kestrel Logistics" open onOpenChange={onOpenChange} onDeleted={onDeleted} />,
+      <ConfirmDelete
+        kind="organizations"
+        id={7}
+        name="Kestrel Logistics"
+        open
+        onOpenChange={onOpenChange}
+        onDeleted={onDeleted}
+      />,
     )
     expect(screen.getByRole('alertdialog', { name: 'Delete Kestrel Logistics?' })).toBeInTheDocument()
-    expect(await screen.findByText('Its 4 contacts and 3 deals will be kept, with no organization.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Its 4 contacts and 3 deals will be kept, with no organization.'),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete organization' }))
     await waitFor(() => expect(onDeleted).toHaveBeenCalled())
     expect(calls.some((c) => c.init?.method === 'DELETE' && c.url === '/api/organizations/7')).toBe(true)
@@ -53,11 +68,15 @@ describe('ConfirmDelete', () => {
   })
 
   it('does nothing on Cancel', async () => {
-    const calls = mockFetch({ '/api/deals/5/delete-impact': { name: 'Brand refresh', activities: 8, stage_changes: 3 } })
+    const calls = mockFetch({
+      '/api/deals/5/delete-impact': { name: 'Brand refresh', activities: 8, stage_changes: 3 },
+    })
     const onOpenChange = vi.fn()
     const onDeleted = vi.fn()
     const user = userEvent.setup()
-    renderWithProviders(<ConfirmDelete kind="deals" id={5} name="Brand refresh" open onOpenChange={onOpenChange} onDeleted={onDeleted} />)
+    renderWithProviders(
+      <ConfirmDelete kind="deals" id={5} name="Brand refresh" open onOpenChange={onOpenChange} onDeleted={onDeleted} />,
+    )
     expect(await screen.findByText('Its 8 activities and stage history will be deleted.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onOpenChange).toHaveBeenCalledWith(false)

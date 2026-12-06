@@ -15,7 +15,11 @@ def kinds_and_text(entries):
 
 def test_newest_first(client):
     contact = post(client, "contacts", name="Dana Okafor")
-    for when, text in [("2026-12-01T09:00:00Z", "first"), ("2026-12-03T09:00:00Z", "third"), ("2026-12-02T09:00:00Z", "second")]:
+    for when, text in [
+        ("2026-12-01T09:00:00Z", "first"),
+        ("2026-12-03T09:00:00Z", "third"),
+        ("2026-12-02T09:00:00Z", "second"),
+    ]:
         post(client, "activities", type="note", description=text, occurred_at=when, contact_id=contact["id"])
     timeline = client.get(f"/api/contacts/{contact['id']}/timeline").json()
     assert [e["description"] for e in timeline] == ["third", "second", "first"]
@@ -25,8 +29,14 @@ def test_a_deal_activity_shows_in_its_main_contacts_timeline_and_follows_the_dea
     dana = post(client, "contacts", name="Dana Okafor")
     lena = post(client, "contacts", name="Lena Ortiz")
     deal = post(client, "deals", name="Warehouse scanners", stage="new", value=42000, contact_id=dana["id"])
-    activity = post(client, "activities", type="call", description="Called about the quote",
-                    occurred_at="2026-12-04T10:00:00Z", deal_id=deal["id"])
+    activity = post(
+        client,
+        "activities",
+        type="call",
+        description="Called about the quote",
+        occurred_at="2026-12-04T10:00:00Z",
+        deal_id=deal["id"],
+    )
 
     deal_timeline = client.get(f"/api/deals/{deal['id']}/timeline").json()
     assert [e["id"] for e in deal_timeline if e["kind"] == "activity"] == [activity["id"]]
@@ -58,9 +68,31 @@ def test_stage_changes_appear_in_both_timelines(client):
 def test_contact_activities_and_deal_activities_mix(client):
     dana = post(client, "contacts", name="Dana Okafor")
     deal = post(client, "deals", name="Scanners", stage="new", value=1, contact_id=dana["id"])
-    post(client, "activities", type="email", description="On the contact", occurred_at="2026-12-01T09:00:00Z", contact_id=dana["id"])
-    post(client, "activities", type="note", description="On the deal", occurred_at="2026-12-02T09:00:00Z", deal_id=deal["id"])
-    post(client, "activities", type="call", description="On both", occurred_at="2026-12-03T09:00:00Z", contact_id=dana["id"], deal_id=deal["id"])
+    post(
+        client,
+        "activities",
+        type="email",
+        description="On the contact",
+        occurred_at="2026-12-01T09:00:00Z",
+        contact_id=dana["id"],
+    )
+    post(
+        client,
+        "activities",
+        type="note",
+        description="On the deal",
+        occurred_at="2026-12-02T09:00:00Z",
+        deal_id=deal["id"],
+    )
+    post(
+        client,
+        "activities",
+        type="call",
+        description="On both",
+        occurred_at="2026-12-03T09:00:00Z",
+        contact_id=dana["id"],
+        deal_id=deal["id"],
+    )
     timeline = client.get(f"/api/contacts/{dana['id']}/timeline").json()
     assert [e["description"] for e in timeline] == ["On both", "On the deal", "On the contact"]
     deal_timeline = client.get(f"/api/deals/{deal['id']}/timeline").json()

@@ -33,7 +33,8 @@ export function Timeline({
 
   const otherLinks = (entry: TimelineEntry) => {
     const links: { to: string; ref: Ref }[] = []
-    if (entry.deal && !(current.kind === 'deal' && entry.deal.id === current.id)) links.push({ to: `/deals/${entry.deal.id}`, ref: entry.deal })
+    if (entry.deal && !(current.kind === 'deal' && entry.deal.id === current.id))
+      links.push({ to: `/deals/${entry.deal.id}`, ref: entry.deal })
     if (entry.kind === 'activity' && entry.contact && !(current.kind === 'contact' && entry.contact.id === current.id))
       links.push({ to: `/contacts/${entry.contact.id}`, ref: entry.contact })
     return links
@@ -47,7 +48,11 @@ export function Timeline({
             <span
               className="entry-icon"
               aria-hidden="true"
-              style={entry.kind === 'stage_change' ? { background: STAGE_COLORS[entry.to_stage].tint, color: STAGE_COLORS[entry.to_stage].text } : undefined}
+              style={
+                entry.kind === 'stage_change'
+                  ? { background: STAGE_COLORS[entry.to_stage].tint, color: STAGE_COLORS[entry.to_stage].text }
+                  : undefined
+              }
             >
               <Icon name={entry.kind === 'stage_change' ? 'stage' : entry.type} small />
             </span>
@@ -57,7 +62,8 @@ export function Timeline({
                 {entry.description}
               </p>
               <p className="entry-meta">
-                {entry.kind === 'activity' ? TYPE_LABELS[entry.type] : 'Stage change'} · <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
+                {entry.kind === 'activity' ? TYPE_LABELS[entry.type] : 'Stage change'} ·{' '}
+                <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
                 {otherLinks(entry).map((link) => (
                   <span key={link.to}>
                     {' · '}
@@ -74,10 +80,20 @@ export function Timeline({
             </div>
             {entry.kind === 'activity' && (
               <div className="entry-actions">
-                <button type="button" className="icon-btn" aria-label={`Edit activity: ${entry.description}`} onClick={() => setEditing(entry)}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Edit activity: ${entry.description}`}
+                  onClick={() => setEditing(entry)}
+                >
                   <Icon name="edit" small />
                 </button>
-                <button type="button" className="icon-btn" aria-label={`Delete activity: ${entry.description}`} onClick={() => setDeleting(entry)}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Delete activity: ${entry.description}`}
+                  onClick={() => setDeleting(entry)}
+                >
                   <Icon name="trash" small />
                 </button>
               </div>

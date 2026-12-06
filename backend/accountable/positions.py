@@ -12,15 +12,18 @@ GAP = 1024
 Column = Sequence[tuple[int, int]]  # (deal id, position), in position order
 
 
+def position_above(first: int | None) -> int:
+    """A position above the card at `first`, the top card of a column, or 0 for an empty column."""
+    return 0 if first is None else first - GAP
+
+
 def between(above: int | None, below: int | None) -> int | None:
     """A position between two others, or None when there's no gap left.
 
     `above` is None for the top of the column, `below` is None for the bottom.
     """
-    if above is None and below is None:
-        return 0
     if above is None:
-        return below - GAP
+        return position_above(below)
     if below is None:
         return above + GAP
     if below - above < 2:
@@ -49,12 +52,11 @@ def place(column: Column, after_id: int | None) -> tuple[int, list[tuple[int, in
     position = between(above, below)
     if position is not None:
         return position, []
+    # Only a card between two others can run out of room, and renumbering leaves a wide gap there
     renumbered = renumber(ids)
-    above = renumbered[index - 1][1]
-    below = renumbered[index][1]
-    return between(above, below), renumbered
+    return (renumbered[index - 1][1] + renumbered[index][1]) // 2, renumbered
 
 
 def top(column: Column) -> int:
     """A position above every card in the column."""
-    return between(None, column[0][1] if column else None)
+    return position_above(column[0][1] if column else None)

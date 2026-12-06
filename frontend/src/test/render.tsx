@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router'
 import { ToastProvider } from '../components/Toasts'
 
 export function makeTestClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } })
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+  })
 }
 
 export function renderWithProviders(ui: ReactElement, { client = makeTestClient(), route = '/' } = {}) {
@@ -29,7 +31,9 @@ export function mockFetch(routes: Record<string, unknown | ((init: RequestInit |
     calls.push({ url, init })
     const path = url.split('?')[0]
     const method = init?.method ?? 'GET'
-    const key = Object.keys(routes).find((k) => (k.includes(' ') ? `${method} ${path}` === k : method === 'GET' && path === k))
+    const key = Object.keys(routes).find((k) =>
+      k.includes(' ') ? `${method} ${path}` === k : method === 'GET' && path === k,
+    )
     if (!key) return new Response(JSON.stringify({ message: 'Not found', fields: {} }), { status: 404 })
     const answer = routes[key]
     const body = typeof answer === 'function' ? (answer as (i?: RequestInit, u?: string) => unknown)(init, url) : answer

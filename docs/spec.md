@@ -402,7 +402,7 @@ With the large data (about 5,000 contacts, 2,000 deals and 20,000 activities), o
 
 ## Tests
 
-`npm test` runs all three suites. Every behaviour in this spec is covered by at least one of them.
+`npm test` runs all three suites. Every behaviour in this spec is covered by at least one of them. Unit test coverage under 80%, for the backend or the frontend, fails `npm test`.
 
 - **Backend unit and API tests (pytest, `backend/tests/`):**
   - The field checks.

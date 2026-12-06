@@ -28,9 +28,13 @@ export function OrganizationPage() {
   const saveDeal = useSaveRecord('deals')
   const close = () => setOpen(null)
 
-  if (id === null) return <RecordError section="Organizations" to="/organizations" error={NOT_A_RECORD} onRetry={() => {}} />
+  if (id === null)
+    return <RecordError section="Organizations" to="/organizations" error={NOT_A_RECORD} onRetry={() => {}} />
   if (query.isPending) return <RecordLoading section="Organizations" to="/organizations" />
-  if (query.isError) return <RecordError section="Organizations" to="/organizations" error={query.error} onRetry={() => query.refetch()} />
+  if (query.isError)
+    return (
+      <RecordError section="Organizations" to="/organizations" error={query.error} onRetry={() => query.refetch()} />
+    )
   const org = query.data
   const ref = { id: org.id, name: org.name }
 
@@ -76,7 +80,12 @@ export function OrganizationPage() {
           <section className="panel" aria-labelledby="contacts-heading">
             <h2 id="contacts-heading">
               Contacts <small>{org.contacts.length}</small>
-              <button type="button" className="btn small on-page" onClick={() => setOpen('contact')} style={{ marginLeft: 'auto' }}>
+              <button
+                type="button"
+                className="btn small on-page"
+                onClick={() => setOpen('contact')}
+                style={{ marginLeft: 'auto' }}
+              >
                 <Icon name="plus" small />
                 Add contact
               </button>
@@ -100,12 +109,21 @@ export function OrganizationPage() {
           <section className="panel" aria-labelledby="deals-heading">
             <h2 id="deals-heading">
               Deals <small>{org.deals.length}</small>
-              <button type="button" className="btn small on-page" onClick={() => setOpen('deal')} style={{ marginLeft: 'auto' }}>
+              <button
+                type="button"
+                className="btn small on-page"
+                onClick={() => setOpen('deal')}
+                style={{ marginLeft: 'auto' }}
+              >
                 <Icon name="plus" small />
                 Add deal
               </button>
             </h2>
-            {org.deals.length === 0 ? <EmptyState>No deals yet. Add one to put it on the pipeline.</EmptyState> : <DealList deals={org.deals} />}
+            {org.deals.length === 0 ? (
+              <EmptyState>No deals yet. Add one to put it on the pipeline.</EmptyState>
+            ) : (
+              <DealList deals={org.deals} />
+            )}
           </section>
         </div>
       </div>
@@ -120,7 +138,11 @@ export function OrganizationPage() {
           }}
         />
       </RecordDialog>
-      <RecordDialog open={open === 'contact'} onOpenChange={(o) => !o && close()} title={`Add a contact at ${org.name}`}>
+      <RecordDialog
+        open={open === 'contact'}
+        onOpenChange={(o) => !o && close()}
+        title={`Add a contact at ${org.name}`}
+      >
         <ContactForm
           organization={ref}
           onCancel={close}

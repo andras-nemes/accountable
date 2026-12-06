@@ -15,13 +15,45 @@ def data(client):
     kestrel = post("organizations", name="Kestrel Logistics", industry="Logistics", website="kestrel.com")
     marlow = post("organizations", name="marlow Studio", industry="Design", website="marlow.studio")
     orla = post("organizations", name="Orla Schools Trust", industry="Education")
-    dana = post("contacts", name="Dana Okafor", email="dana@kestrel.com", job_title="Operations lead", organization_id=kestrel["id"], status="customer")
-    tom = post("contacts", name="Tom Becker", email="tom@marlow.studio", job_title="Founder", organization_id=marlow["id"], status="qualified")
+    dana = post(
+        "contacts",
+        name="Dana Okafor",
+        email="dana@kestrel.com",
+        job_title="Operations lead",
+        organization_id=kestrel["id"],
+        status="customer",
+    )
+    tom = post(
+        "contacts",
+        name="Tom Becker",
+        email="tom@marlow.studio",
+        job_title="Founder",
+        organization_id=marlow["id"],
+        status="qualified",
+    )
     post("contacts", name="ana Ruiz", email="ana@example.com", job_title="Buyer", status="lead")
     post("contacts", name="Owen Price", job_title="Bursar", organization_id=orla["id"], status="lead")
-    post("deals", name="Warehouse scanners", stage="proposal", value=42000, organization_id=kestrel["id"], contact_id=dana["id"], close_date="2026-12-19")
-    post("deals", name="Fleet tracking", stage="new", value=6200, organization_id=kestrel["id"], close_date="2027-01-15")
-    post("deals", name="Brand refresh", stage="negotiation", value=14500, organization_id=marlow["id"], contact_id=tom["id"], close_date="2026-11-28")
+    post(
+        "deals",
+        name="Warehouse scanners",
+        stage="proposal",
+        value=42000,
+        organization_id=kestrel["id"],
+        contact_id=dana["id"],
+        close_date="2026-12-19",
+    )
+    post(
+        "deals", name="Fleet tracking", stage="new", value=6200, organization_id=kestrel["id"], close_date="2027-01-15"
+    )
+    post(
+        "deals",
+        name="Brand refresh",
+        stage="negotiation",
+        value=14500,
+        organization_id=marlow["id"],
+        contact_id=tom["id"],
+        close_date="2026-11-28",
+    )
     post("deals", name="Consulting retainer", stage="won", value=15000, organization_id=marlow["id"])
     post("deals", name="No date yet", stage="qualified", value=100)
     return client
@@ -52,7 +84,11 @@ def test_default_sorts(data):
     assert names(data.get("/api/contacts")) == ["ana Ruiz", "Dana Okafor", "Owen Price", "Tom Becker"]
     # Close date, soonest first, with no date last. The deal created in Won closed today.
     assert names(data.get(f"/api/deals?today={TODAY}")) == [
-        "Brand refresh", "Consulting retainer", "Warehouse scanners", "Fleet tracking", "No date yet"
+        "Brand refresh",
+        "Consulting retainer",
+        "Warehouse scanners",
+        "Fleet tracking",
+        "No date yet",
     ]
 
 
@@ -74,8 +110,16 @@ def test_default_sorts(data):
         ("deals", "name", None),
         ("deals", "organization", None),
         ("deals", "contact", None),
-        ("deals", "stage", ["Fleet tracking", "No date yet", "Warehouse scanners", "Brand refresh", "Consulting retainer"]),
-        ("deals", "value", ["No date yet", "Fleet tracking", "Brand refresh", "Consulting retainer", "Warehouse scanners"]),
+        (
+            "deals",
+            "stage",
+            ["Fleet tracking", "No date yet", "Warehouse scanners", "Brand refresh", "Consulting retainer"],
+        ),
+        (
+            "deals",
+            "value",
+            ["No date yet", "Fleet tracking", "Brand refresh", "Consulting retainer", "Warehouse scanners"],
+        ),
         ("deals", "probability", None),
         ("deals", "close_date", None),
     ],

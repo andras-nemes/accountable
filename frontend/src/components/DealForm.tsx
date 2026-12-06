@@ -4,7 +4,7 @@ import { localToday } from '../lib/today'
 import { dealSchema, type DealPayload } from '../lib/validation'
 import { FormError, FormField } from './FormField'
 import { RecordPicker } from './RecordPicker'
-import { messageOf, useRecordForm } from './useRecordForm'
+import { idOf, messageOf, useRecordForm } from './useRecordForm'
 
 interface Values {
   name: string
@@ -14,6 +14,23 @@ interface Values {
   value: string
   probability: string
   close_date: string
+}
+
+interface Links {
+  organization: Ref | null
+  contact: Ref | null
+}
+
+function startingValues(record: Deal | undefined, links: Links, stage: Stage): Values {
+  return {
+    name: record?.name ?? '',
+    organization_id: idOf(links.organization),
+    contact_id: idOf(links.contact),
+    stage: record?.stage ?? stage,
+    value: record ? String(record.value) : '',
+    probability: String(record?.probability ?? USUAL_PROBABILITY[stage]),
+    close_date: record?.close_date ?? '',
+  }
 }
 
 /**
@@ -35,19 +52,13 @@ export function DealForm({
   onSave: (payload: DealPayload) => Promise<unknown>
   onCancel: () => void
 }) {
-  const currentOrg = record?.organization ?? organization ?? null
-  const currentContact = record?.contact ?? contact ?? null
+  const links: Links = {
+    organization: record?.organization ?? organization ?? null,
+    contact: record?.contact ?? contact ?? null,
+  }
   const { form, onSubmit, formError, errors, submitting } = useRecordForm<Values, DealPayload>({
     schema: dealSchema,
-    defaultValues: {
-      name: record?.name ?? '',
-      organization_id: currentOrg ? String(currentOrg.id) : '',
-      contact_id: currentContact ? String(currentContact.id) : '',
-      stage: record?.stage ?? stage,
-      value: record ? String(record.value) : '',
-      probability: String(record?.probability ?? USUAL_PROBABILITY[stage]),
-      close_date: record?.close_date ?? '',
-    },
+    defaultValues: startingValues(record, links, stage),
     save: onSave,
   })
   const e = errors as Record<string, { message?: unknown }>
@@ -65,10 +76,19 @@ export function DealForm({
           {(props) => <input {...props} {...form.register('name')} />}
         </FormField>
         <FormField label="Organization" error={messageOf(e, 'organization_id')}>
-          {(props) => <RecordPicker {...props} {...form.register('organization_id')} kind="organizations" current={currentOrg} />}
+          {(props) => (
+            <RecordPicker
+              {...props}
+              {...form.register('organization_id')}
+              kind="organizations"
+              current={links.organization}
+            />
+          )}
         </FormField>
         <FormField label="Main contact" error={messageOf(e, 'contact_id')}>
-          {(props) => <RecordPicker {...props} {...form.register('contact_id')} kind="contacts" current={currentContact} />}
+          {(props) => (
+            <RecordPicker {...props} {...form.register('contact_id')} kind="contacts" current={links.contact} />
+          )}
         </FormField>
         <FormField label="Stage" required error={messageOf(e, 'stage')}>
           {(props) => (
@@ -82,7 +102,9 @@ export function DealForm({
           )}
         </FormField>
         <FormField label="Value, US dollars" required error={messageOf(e, 'value')}>
-          {(props) => <input {...props} {...form.register('value')} inputMode="numeric" className="mono" placeholder="0" />}
+          {(props) => (
+            <input {...props} {...form.register('value')} inputMode="numeric" className="mono" placeholder="0" />
+          )}
         </FormField>
         <FormField label="Probability, %" required error={messageOf(e, 'probability')}>
           {(props) => <input {...props} {...form.register('probability')} inputMode="numeric" className="mono" />}

@@ -2,20 +2,18 @@
 
 from datetime import date
 
-from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy import Engine, func, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
+from accountable.repo.common import get_row, insert_row
 from accountable.schemas import OrganizationIn, OrganizationPatch, to_json
 from accountable.stages import OPEN_STAGES, is_late
-from accountable.repo.common import get_row
 
 
 def _list_query():
     contact_counts = (
-        select(contacts.c.organization_id, func.count().label("n"))
-        .group_by(contacts.c.organization_id)
-        .subquery()
+        select(contacts.c.organization_id, func.count().label("n")).group_by(contacts.c.organization_id).subquery()
     )
     open_deals = (
         select(deals.c.organization_id, func.count().label("n"), func.sum(deals.c.value).label("v"))
@@ -52,8 +50,13 @@ def list_organizations(engine: Engine, params: ListParams) -> dict:
     query, sortables, search = _list_query()
     with engine.connect() as conn:
         rows, total = run_list(
-            conn, query, params=params, search=search, sortables=sortables,
-            default_sort=("name", "asc"), tiebreak=organizations.c.id,
+            conn,
+            query,
+            params=params,
+            search=search,
+            sortables=sortables,
+            default_sort=("name", "asc"),
+            tiebreak=organizations.c.id,
         )
     return {"items": [to_json(r) for r in rows], "total": total, "page": params.page, "page_size": params.page_size}
 
@@ -74,15 +77,13 @@ def get_organization(engine: Engine, organization_id: int, today: date) -> dict:
             .where(deals.c.organization_id == organization_id)
             .order_by(deals.c.close_date.is_(None), deals.c.close_date, deals.c.id)
         ).mappings()
-        org["deals"] = [
-            {**to_json(r), "late": is_late(r["stage"], r["close_date"], today)} for r in deal_rows
-        ]
+        org["deals"] = [{**to_json(r), "late": is_late(r["stage"], r["close_date"], today)} for r in deal_rows]
     return org
 
 
 def create_organization(engine: Engine, data: OrganizationIn) -> dict:
     with engine.begin() as conn:
-        new_id = conn.execute(insert(organizations).values(**data.model_dump())).inserted_primary_key[0]
+        new_id = insert_row(conn, organizations, **data.model_dump())
         return to_json(get_row(conn, organizations, new_id))
 
 

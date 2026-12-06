@@ -12,7 +12,8 @@ Read this first when picking the work up in a new session.
 
 **The state.**
 - The MVP is complete. It has had a review against `docs/REVIEW.md` and two more bug hunts; every finding is fixed and listed under "Review findings" below.
-- `npm test` passes in about 2¼ minutes: 172 pytest, 128 Vitest and 59 Playwright tests.
+- `npm test` passes in about 3 minutes: 172 pytest, 198 Vitest and 59 Playwright tests, with unit test coverage of 94% for the backend and 81–88% for the frontend.
+- `npm run check` passes: formatting, lint, complexity, types, secrets and every test. See "Checks" below.
 
 **Waiting on people, not code.**
 1. The product owner signs off the walkthrough screenshots in `docs/walkthrough/` (success criterion 10).
@@ -44,6 +45,9 @@ Read this first when picking the work up in a new session.
 - **Git on Windows warns "LF will be replaced by CRLF".** That's its line-ending setting at work and harmless.
 - **There are no migrations.** `create_all` doesn't change existing tables, so a schema change needs `npm run seed` until Alembic comes in with Supabase.
 - **Leave `README.md` alone.** It's the course's guide.
+- **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
+- **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
+- **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
 
 **Known, left as it is.**
 - The deal value field accepts digits only, so "12,500" and "$12,500" are refused. That follows the spec's whole-dollar rule. Accepting them would mean reading numbers in the browser's own format, where `12.500` means twelve thousand five hundred in German.
@@ -59,6 +63,7 @@ You need, once:
 - **Node.js 24 or later** (26 is the current LTS), from nodejs.org.
 - **uv**, the Python tool, from docs.astral.sh/uv. It installs Python 3.12 for you.
 - **Google Chrome**, for the end-to-end tests. Accountable itself works in Chrome and Edge.
+- **gitleaks**, for `npm run check`'s secrets check: `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on a Mac, or a download from github.com/gitleaks/gitleaks/releases on Linux.
 
 Then, in this folder:
 
@@ -84,6 +89,9 @@ The first start creates `data/accountable.db` and fills it with the sample data.
 | Command | What it does |
 |---|---|
 | `npm test` | Runs every test: pytest, then Vitest, then Playwright in Chrome, all three even if one fails. Prints a PASS/FAIL summary and fails if any test failed. Needs nothing else running, and never touches your data. |
+| `npm run check` | Every check, then every test: Prettier, ruff format, ESLint, ruff check (with a complexity limit of 15 in both), tsc, ty, gitleaks, then `npm test`. Runs them all even if one fails, prints a PASS/FAIL summary and fails if any failed. Run it before calling work done. |
+| `npm run check:quick` | The same without the end-to-end tests: about a minute. |
+| `npm run format` | Fixes the formatting: Prettier for the frontend, ruff format and ruff's import order for the backend. |
 | `npm run seed` | Resets your data to the sample data, dated from today. |
 | `npm run seed -- --large` | Loads the performance data instead: about 5,000 contacts, 2,000 deals and 20,000 activities. |
 | `npm run seed -- --today 2026-12-05` | Dates the sample data from another day. |
@@ -107,17 +115,42 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Phase 9, docs and walkthrough.** This file, the Commands section in `AGENTS.md`, and the walkthrough screenshots in `docs/walkthrough/`.
 - **Review and two bug hunts**, with every finding fixed. See "Review findings" below.
 - **Faster tests.** `npm test` takes about 2¼ minutes, down from about 4¼. See "How long the tests take".
+- **Checks (December 6, 2026).** `npm run check`, `npm run check:quick` and `npm run format`, and unit test coverage of at least 80% in `npm test`. See "Checks".
 
 ## Tests
 
 - **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
-- **Frontend (Vitest), 128 tests** beside the code they test.
+- **Frontend (Vitest), 198 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
 - **End to end (Playwright with Chrome), 59 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
   - The number of workers is half the CPU cores plus one, at most 6, unless `E2E_WORKERS` says otherwise.
 - `testdata/` holds the stage probabilities and field-rule cases that both the backend and frontend tests read, so the two copies of the rules can't drift apart.
+
+## Checks
+
+`npm run check` runs these, in this order, and fails if any fails. `check:quick` is the same without the end-to-end tests.
+
+| Check | Tool | Settings |
+|---|---|---|
+| Frontend formatting | Prettier | `.prettierrc.json`: no semicolons, single quotes, 120 columns |
+| Backend formatting | ruff format | `pyproject.toml`: 120 columns, LF |
+| Frontend lint | ESLint | `eslint.config.js`: the recommended JavaScript, typescript-eslint, React Hooks and jsx-a11y rules, `complexity` at most 15 |
+| Backend lint | ruff check | ruff's default rules, plus C901 at most 15 |
+| Frontend types | tsc (TypeScript 7) | `frontend/tsconfig.json` |
+| Backend types | ty | `backend/` |
+| Secrets | gitleaks | `.gitleaks.toml`: every commit on every branch, and the working folder. Only the git-ignored `.env` and the installed packages (`node_modules/`, `.venv/`) are allowed |
+| Tests | `npm test` | Unit test coverage at least 80% |
+
+What the checks changed when they came in:
+
+- **Refactors, no change in behaviour.** Long functions were split to get under the complexity limit: the API client, the three record forms' starting values, and the delete question's wording. The stage rules gained `enter_stage` for a new deal, and a stage change now carries the id of the contact who becomes a customer. A new `insert_row` returns a new row's id as an `int`.
+- **Types.** The edit models' fields are typed as optional (`OptionalStage` and the like), with the same rules, and a required field left out still gets its own message ("Enter a name") from a validator on the base model, instead of a `None` default on a non-optional type.
+- **React rules.** The table's search uses `useEffectEvent`, the dialogs remember the focus in a layout effect, and the follow-up box follows its saved value without an effect.
+- **Accessibility rules.** The header search listens for keys on the box and the result links, not on a `div`. The quick add form catches Escape on an inner `role="presentation"` element, as jsx-a11y suggests. The pipeline card's handle states `role="button"` and `tabIndex={0}`, which dnd-kit already gave it.
+- **TRY004** ("raise TypeError for a wrong type"): a TypeError in a Pydantic validator would answer 500, so the three wrong-type checks in `schemas.py` raise Pydantic's own `PydanticCustomError`. The rule stays on, as the product owner chose.
 
 ## How long the tests take
 

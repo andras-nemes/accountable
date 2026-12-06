@@ -2,13 +2,13 @@
 
 from datetime import date
 
-from sqlalchemy import Connection, Engine, case, insert, select, update
+from sqlalchemy import Connection, Engine, case, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
+from accountable.repo.common import get_row, insert_row, ref
 from accountable.schemas import ContactIn, ContactPatch, FieldErrors, to_json
 from accountable.stages import is_late
-from accountable.repo.common import get_row, ref
 
 STATUSES = ("lead", "qualified", "customer")
 
@@ -52,8 +52,13 @@ def list_contacts(engine: Engine, params: ListParams, status: str | None = None)
     search = [contacts.c.name, contacts.c.email, contacts.c.job_title, organizations.c.name]
     with engine.connect() as conn:
         rows, total = run_list(
-            conn, query, params=params, search=search, sortables=sortables,
-            default_sort=("name", "asc"), tiebreak=contacts.c.id,
+            conn,
+            query,
+            params=params,
+            search=search,
+            sortables=sortables,
+            default_sort=("name", "asc"),
+            tiebreak=contacts.c.id,
         )
     return {"items": [_shape(r) for r in rows], "total": total, "page": params.page, "page_size": params.page_size}
 
@@ -80,7 +85,7 @@ def _get(conn: Connection, contact_id: int) -> dict:
 def create_contact(engine: Engine, data: ContactIn) -> dict:
     with engine.begin() as conn:
         check_organization(conn, data.organization_id)
-        new_id = conn.execute(insert(contacts).values(**data.model_dump())).inserted_primary_key[0]
+        new_id = insert_row(conn, contacts, **data.model_dump())
         return _get(conn, new_id)
 
 
@@ -93,4 +98,3 @@ def update_contact(engine: Engine, contact_id: int, patch: ContactPatch) -> dict
         if values:
             conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
         return _get(conn, contact_id)
-

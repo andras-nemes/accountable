@@ -60,7 +60,13 @@ describe('form values', () => {
 
   it('leaves out a probability the form has no field for, so the stage sets it', () => {
     // The quick-add form in a pipeline column has no probability field.
-    const result = SCHEMAS.deal.safeParse({ name: 'Scanners', stage: 'won', value: '100', organization_id: '', contact_id: '' })
+    const result = SCHEMAS.deal.safeParse({
+      name: 'Scanners',
+      stage: 'won',
+      value: '100',
+      organization_id: '',
+      contact_id: '',
+    })
     expect(result.success).toBe(true)
     const body = JSON.parse(JSON.stringify(result.success && result.data))
     expect('probability' in body).toBe(false)
@@ -73,7 +79,12 @@ describe('form values', () => {
   })
 
   it('reads a local date and time from the form as UTC', () => {
-    const result = SCHEMAS.activity.safeParse({ type: 'call', description: 'Hi', occurred_at: '2026-12-05T10:30', contact_id: '3' })
+    const result = SCHEMAS.activity.safeParse({
+      type: 'call',
+      description: 'Hi',
+      occurred_at: '2026-12-05T10:30',
+      contact_id: '3',
+    })
     expect(result.success && result.data.occurred_at).toBe(new Date(2026, 11, 5, 10, 30).toISOString())
   })
 

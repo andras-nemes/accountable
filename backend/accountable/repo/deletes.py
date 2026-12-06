@@ -45,9 +45,7 @@ def deal_impact(engine: Engine, deal_id: int) -> dict:
 def delete_organization(engine: Engine, organization_id: int) -> None:
     with engine.begin() as conn:
         get_row(conn, organizations, organization_id)
-        conn.execute(
-            update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None)
-        )
+        conn.execute(update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None))
         conn.execute(update(deals).where(deals.c.organization_id == organization_id).values(organization_id=None))
         conn.execute(delete(organizations).where(organizations.c.id == organization_id))
 

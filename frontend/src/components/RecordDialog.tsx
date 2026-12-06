@@ -28,7 +28,8 @@ export function RecordDialog({
         <Dialog.Content
           className={`dialog${narrow ? ' narrow' : ''}`}
           onCloseAutoFocus={onCloseAutoFocus}
-          {...(description ? {} : { 'aria-describedby': undefined })}>
+          {...(description ? {} : { 'aria-describedby': undefined })}
+        >
           <Dialog.Title className="dialog-title">{title}</Dialog.Title>
           {description && <Dialog.Description className="dialog-description">{description}</Dialog.Description>}
           <div className="dialog-body">{children}</div>

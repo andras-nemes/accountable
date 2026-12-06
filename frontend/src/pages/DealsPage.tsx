@@ -26,8 +26,20 @@ export function DealsPage() {
       { id: 'organization', header: 'Organization', sortable: true, cell: (r) => r.organization?.name },
       { id: 'contact', header: 'Main contact', sortable: true, cell: (r) => r.contact?.name },
       { id: 'stage', header: 'Stage', sortable: true, cell: (r) => <StageBadge stage={r.stage} /> },
-      { id: 'value', header: 'Value', sortable: true, numeric: true, cell: (r) => <span className="num">{formatMoney(r.value)}</span> },
-      { id: 'probability', header: 'Probability', sortable: true, numeric: true, cell: (r) => <span className="num">{formatProbability(r.probability)}</span> },
+      {
+        id: 'value',
+        header: 'Value',
+        sortable: true,
+        numeric: true,
+        cell: (r) => <span className="num">{formatMoney(r.value)}</span>,
+      },
+      {
+        id: 'probability',
+        header: 'Probability',
+        sortable: true,
+        numeric: true,
+        cell: (r) => <span className="num">{formatProbability(r.probability)}</span>,
+      },
       {
         id: 'close_date',
         header: 'Close date',
@@ -87,13 +99,24 @@ export function DealsPage() {
             record={dialog.mode === 'edit' ? dialog.record : undefined}
             onCancel={() => setDialog(null)}
             onSave={async (payload) => {
-              await save.mutateAsync({ id: dialog.mode === 'edit' ? dialog.record.id : undefined, data: { ...payload } })
+              await save.mutateAsync({
+                id: dialog.mode === 'edit' ? dialog.record.id : undefined,
+                data: { ...payload },
+              })
               setDialog(null)
             }}
           />
         )}
       </RecordDialog>
-      {deleting && <ConfirmDelete kind="deals" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />}
+      {deleting && (
+        <ConfirmDelete
+          kind="deals"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
+      )}
     </>
   )
 }

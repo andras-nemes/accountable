@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 /**
  * Remembers what had the focus when a dialog opened, and gives it back when it closes.
@@ -6,11 +6,10 @@ import { useRef } from 'react'
  */
 export function useReturnFocus(open: boolean) {
   const returnTo = useRef<HTMLElement | null>(null)
-  const wasOpen = useRef(false)
-  if (open && !wasOpen.current && typeof document !== 'undefined') {
-    returnTo.current = document.activeElement as HTMLElement | null
-  }
-  wasOpen.current = open
+  // A layout effect runs before the dialog's own effects move the focus into it
+  useLayoutEffect(() => {
+    if (open) returnTo.current = document.activeElement as HTMLElement | null
+  }, [open])
   return (event: Event) => {
     event.preventDefault()
     const target = returnTo.current

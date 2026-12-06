@@ -1,6 +1,7 @@
 """The sample data, the performance data, and seeding a new database on startup."""
 
 from datetime import date
+from itertools import pairwise
 
 import pytest
 from fastapi.testclient import TestClient
@@ -52,7 +53,10 @@ def test_won_and_lost_in_each_of_the_last_12_months(sample):
     for first in dashboard.months(TODAY):
         key = (first.year, first.month)
         for stage in ("won", "lost"):
-            assert any(d["stage"] == stage and (d["close_date"].year, d["close_date"].month) == key for d in rows), (stage, key)
+            assert any(d["stage"] == stage and (d["close_date"].year, d["close_date"].month) == key for d in rows), (
+                stage,
+                key,
+            )
     assert all(d["close_date"] <= TODAY for d in rows if d["stage"] in ("won", "lost"))
 
 
@@ -77,7 +81,7 @@ def test_every_deal_has_a_stage_history_that_fits(sample):
     for deal in all_rows(sample, deals):
         history = by_deal[deal["id"]]
         assert history[0]["from_stage"] is None
-        for before, after in zip(history, history[1:]):
+        for before, after in pairwise(history):
             assert after["from_stage"] == before["to_stage"]
             assert after["changed_at"] >= before["changed_at"]
         assert history[-1]["to_stage"] == deal["stage"]
@@ -108,7 +112,7 @@ def test_reseeding_replaces_everything(sample, client):
 def test_large_data_is_about_the_target_sizes(engine):
     reset(TODAY, large=True)
     with engine.connect() as conn:
-        count = lambda t: conn.execute(select(func.count()).select_from(t)).scalar()  # noqa: E731
+        count = lambda t: conn.execute(select(func.count()).select_from(t)).scalar()
         assert count(contacts) == 5_000
         assert count(deals) == 2_000
         assert count(activities) == 20_000
@@ -116,7 +120,7 @@ def test_large_data_is_about_the_target_sizes(engine):
 
 
 def test_a_new_database_gets_the_sample_data_on_startup(test_db):
-    from accountable.db import dispose_engine, get_engine
+    from accountable.db import dispose_engine
     from accountable.main import app
 
     assert not test_db.exists()
@@ -127,4 +131,3 @@ def test_a_new_database_gets_the_sample_data_on_startup(test_db):
     with TestClient(app) as client:
         assert client.get("/api/organizations?q=Kept").json()["total"] == 1
     dispose_engine(test_db)
-    assert get_engine

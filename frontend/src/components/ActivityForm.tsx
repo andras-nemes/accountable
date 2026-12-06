@@ -2,7 +2,7 @@ import type { Activity, Ref } from '../api/types'
 import { activitySchema, type ActivityPayload } from '../lib/validation'
 import { FormError, FormField } from './FormField'
 import { RecordPicker } from './RecordPicker'
-import { messageOf, useRecordForm } from './useRecordForm'
+import { idOf, messageOf, useRecordForm } from './useRecordForm'
 
 interface Values {
   type: string
@@ -19,6 +19,28 @@ function localDateTime(iso?: string): string {
   const date = iso ? new Date(iso) : new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+interface Links {
+  contact: Ref | null
+  deal: Ref | null
+}
+
+function linksOf(record?: Activity, contact?: Ref | null, deal?: Ref | null): Links {
+  if (record) return { contact: record.contact, deal: record.deal }
+  return { contact: contact ?? null, deal: deal ?? null }
+}
+
+function startingValues(record: Activity | undefined, links: Links): Values {
+  return {
+    type: record?.type ?? 'call',
+    description: record?.description ?? '',
+    occurred_at: localDateTime(record?.occurred_at),
+    contact_id: idOf(links.contact),
+    deal_id: idOf(links.deal),
+    follow_up_date: record?.follow_up_date ?? '',
+    done: record?.done ?? false,
+  }
 }
 
 /**
@@ -40,24 +62,15 @@ export function ActivityForm({
   onCancel: () => void
 }) {
   const fixed = Boolean(record || contact || deal)
-  const linkedContact = record ? record.contact : (contact ?? null)
-  const linkedDeal = record ? record.deal : (deal ?? null)
+  const links = linksOf(record, contact, deal)
   const { form, onSubmit, formError, errors, submitting } = useRecordForm<Values, ActivityPayload>({
     schema: activitySchema,
-    defaultValues: {
-      type: record?.type ?? 'call',
-      description: record?.description ?? '',
-      occurred_at: localDateTime(record?.occurred_at),
-      contact_id: linkedContact ? String(linkedContact.id) : '',
-      deal_id: linkedDeal ? String(linkedDeal.id) : '',
-      follow_up_date: record?.follow_up_date ?? '',
-      done: record?.done ?? false,
-    },
+    defaultValues: startingValues(record, links),
     save: onSave,
   })
   const e = errors as Record<string, { message?: unknown }>
   const hasFollowUp = Boolean(form.watch('follow_up_date'))
-  const linkedTo = [linkedContact?.name, linkedDeal?.name].filter(Boolean).join(' · ')
+  const linkedTo = [links.contact?.name, links.deal?.name].filter(Boolean).join(' · ')
   return (
     <form onSubmit={onSubmit} noValidate aria-label={record ? 'Edit activity' : 'Log activity'}>
       <div className="form-grid">
@@ -82,7 +95,12 @@ export function ActivityForm({
           </p>
         ) : (
           <>
-            <FormField label="Contact" required error={messageOf(e, 'contact_id')} hint="Choose a contact, a deal or both">
+            <FormField
+              label="Contact"
+              required
+              error={messageOf(e, 'contact_id')}
+              hint="Choose a contact, a deal or both"
+            >
               {(props) => <RecordPicker {...props} {...form.register('contact_id')} kind="contacts" />}
             </FormField>
             <FormField label="Deal" error={messageOf(e, 'deal_id')}>
@@ -90,7 +108,11 @@ export function ActivityForm({
             </FormField>
           </>
         )}
-        <FormField label="Follow-up date" error={messageOf(e, 'follow_up_date')} hint="Optional. Shows on the dashboard until it's done">
+        <FormField
+          label="Follow-up date"
+          error={messageOf(e, 'follow_up_date')}
+          hint="Optional. Shows on the dashboard until it's done"
+        >
           {(props) => <input {...props} {...form.register('follow_up_date')} type="date" />}
         </FormField>
         {record && hasFollowUp && (

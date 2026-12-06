@@ -37,7 +37,17 @@ export function RecordLoading({ section, to }: { section: string; to: string }) 
   )
 }
 
-export function RecordError({ section, to, error, onRetry }: { section: string; to: string; error: unknown; onRetry: () => void }) {
+export function RecordError({
+  section,
+  to,
+  error,
+  onRetry,
+}: {
+  section: string
+  to: string
+  error: unknown
+  onRetry: () => void
+}) {
   return (
     <>
       <PageHeader before={<Breadcrumb to={to} label={section} />} title={section} />
@@ -52,7 +62,9 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
       {items.map(([term, value]) => (
         <div key={term} style={{ display: 'contents' }}>
           <dt>{term}</dt>
-          <dd>{value === null || value === undefined || value === '' ? <span className="muted">Not set</span> : value}</dd>
+          <dd>
+            {value === null || value === undefined || value === '' ? <span className="muted">Not set</span> : value}
+          </dd>
         </div>
       ))}
     </dl>

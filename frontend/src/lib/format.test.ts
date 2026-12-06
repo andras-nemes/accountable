@@ -13,7 +13,7 @@ import {
 } from './format'
 
 /** Intl puts special spaces in some locales; compare with plain spaces. */
-const plain = (text: string) => text.replace(/[  ]/g, ' ')
+const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
 
 describe('money', () => {
   it('shows US dollars in en-US', () => {
@@ -31,7 +31,12 @@ describe('money', () => {
   })
 
   it("matches Intl's own output", () => {
-    const intl = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
+    const intl = new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: 'USD',
+      currencyDisplay: 'narrowSymbol',
+      maximumFractionDigits: 0,
+    })
     expect(formatMoney(98765, 'de-DE')).toBe(intl.format(98765))
   })
 
@@ -68,7 +73,13 @@ describe('dates', () => {
   it('shows a stored UTC time in local time', () => {
     const iso = '2026-12-05T10:42:00Z'
     const local = new Date(iso)
-    const expected = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(local)
+    const expected = new Intl.DateTimeFormat('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(local)
     expect(formatDateTime(iso, 'en-US')).toBe(expected)
     expect(formatDateTime(iso, 'de-DE')).toMatch(/2026/)
   })

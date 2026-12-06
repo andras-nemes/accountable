@@ -15,7 +15,10 @@ describe('FollowUps', () => {
     const panel = screen.getByRole('tabpanel')
     expect(within(panel).getByText('Send the revised quote')).toBeInTheDocument()
     // One link per follow-up: to its deal, naming the deal and its contact.
-    expect(within(panel).getByRole('link', { name: 'Store rollout, phase 1 · Priya Shah' })).toHaveAttribute('href', '/deals/9')
+    expect(within(panel).getByRole('link', { name: 'Store rollout, phase 1 · Priya Shah' })).toHaveAttribute(
+      'href',
+      '/deals/9',
+    )
     expect(within(panel).getByRole('checkbox', { name: 'Mark as done: Send the revised quote' })).not.toBeChecked()
 
     screen.getByRole('tab', { name: /Overdue/ }).focus()
