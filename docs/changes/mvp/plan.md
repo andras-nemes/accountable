@@ -1,10 +1,10 @@
 # Plan: building the Accountable MVP
 
-This plan builds the MVP described in `docs/intent.md` and `docs/spec.md`, with the stack in `docs/TECH_STACK.md`. The repo has no app code yet, so almost every file is new.
+This plan builds the MVP described in `docs/changes/mvp/intent.md` and `docs/spec.md`, with the stack in `docs/TECH_STACK.md`. The repo has no app code yet, so almost every file is new.
 
 **Settled before the build:**
 
-- The decisions at the top of `docs/spec.md` are made: the product owner accepted every suggested answer.
+- The open questions the spec raised are decided: the product owner accepted every suggested answer. They are now written into `docs/spec.md`.
 - The look follows mockup 3, the icon rail, with the differences listed under "Chosen mockup" in the spec.
 
 ## Files that change
@@ -241,7 +241,7 @@ Each phase ends with `npm test` passing. That's a natural point for the product 
 
 ### End-to-end tests (Playwright with installed Chrome, `e2e/`)
 
-The tests are grouped by the success criteria in `docs/intent.md`. Every test also fails if the browser's console logs an error.
+The tests are grouped by the success criteria in `docs/changes/mvp/intent.md`. Every test also fails if the browser's console logs an error.
 
 | File | Criterion | What it checks |
 |---|---|---|

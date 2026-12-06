@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/plan.md` is built, phases 0 to 9. Every test in the plan's Proof section passes. It's waiting for the product owner to review the walkthrough and sign it off.
+The MVP in `docs/changes/mvp/plan.md` is built, phases 0 to 9. Every test in the plan's Proof section passes. It's waiting for the product owner to review the walkthrough and sign it off.
 
 ## Where things stand (handover, December 5, 2026)
 
@@ -31,12 +31,9 @@ Read this first when picking the work up in a new session.
 | Tables: search, sort, paging | `frontend/src/components/DataTable.tsx`, `backend/accountable/listing.py` |
 | End-to-end test servers, one set per worker | `e2e/fixtures.ts`, `e2e/globalSetup.ts`, `playwright.config.ts` |
 
-**Decided during the build, not written in the spec.**
-- **`today` is required** on every endpoint whose answer depends on the date, and a request without it gets a 422. The endpoints are: the deals list, one organization, one contact or one deal, creating, editing or moving a deal, the pipeline and the dashboard. The frontend sends it from `lib/today.ts`.
-- **A deal created or edited into Won or Lost with no close date gets today's.** A date that's given is kept.
-- **Probability:** left out of a new deal, it's the stage's usual value. Sent blank or null, it's refused with "Enter a probability".
-- **The Won and Lost columns** show the 50 deals that most recently changed stage, in their dropped order.
-- **A record address that isn't an id**, such as `/deals/abc`, shows "Not found" without asking the backend.
+**Decided during the build.** Those decisions (`today` required, close dates for deals created as Won or Lost, blank probabilities, which Won and Lost cards show, "Not found" addresses) are now in `docs/spec.md`.
+
+**The docs (December 6, 2026).** `docs/spec.md` now describes the whole product as it stands and is the authority. The MVP's intent and plan moved to `docs/changes/mvp/`. Each future change gets its own `docs/changes/<branch name>/` with an `intent.md` and a `plan.md`; see `AGENTS.md`.
 
 **Pitfalls.**
 - **Windows and `uv run`.** Stopping `uv run` doesn't stop the Python it started. The end-to-end tests therefore start `.venv`'s Python directly and stop servers with `taskkill /T`. Python processes listening on ports 8800–8900 or 9300–9420 are left-over test backends and are safe to stop.
