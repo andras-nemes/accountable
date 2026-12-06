@@ -48,7 +48,7 @@ Read this first when picking the work up in a new session.
 - **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
 - **The dashboard's speed test can fail on a busy laptop.** Here it measures 400–460 ms against its 500 ms target, and over 500 ms when other programs are busy (518 and 569 ms on December 6, 2026). GitHub's runner measures about 210 ms, so CI is the reliable measure of speed. Decided: leave the test and the target as they are, and run the speed tests again on their own (`npx playwright test e2e/performance.spec.ts --project speed --no-deps`) before treating a local failure as a slower app.
-- **The Stop hook adds about 50 seconds to the end of each turn**, even a turn that only answered a question.
+- **The Stop hook adds about 50 seconds to the end of a turn that changed files.** A turn that changed none ends at once. Delete `.git/claude-check-on-stop` to make it check again anyway.
 - **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
 
 **Known, left as it is.**
@@ -161,7 +161,7 @@ What the checks changed when they came in:
 | Hook | What it does | Where |
 |---|---|---|
 | Git pre-commit | Formats the staged files (Prettier, ruff format and import order) and adds the fixes to the commit, then ESLint and ruff check, tsc and ty, and gitleaks on the staged changes, in that order, stopping at the first failure. No tests. About 15 seconds. | `lefthook.yml`, installed by `npm install` |
-| Claude Code, turn ends (Stop) | Runs `npm run check:quick`, about 50 seconds. On a failure it stops the turn from ending and sends the failed steps' output back to Claude. When Claude is already carrying on because of it (`stop_hook_active`), it lets the turn end, so it can't loop. | `.claude/hooks/check-on-stop.mjs`, in `.claude/settings.json` |
+| Claude Code, turn ends (Stop) | Runs `npm run check:quick`, about 50 seconds. On a failure it stops the turn from ending and sends the failed steps' output back to Claude. When Claude is already carrying on because of it (`stop_hook_active`), it lets the turn end, so it can't loop. It skips the checks when no file has changed since they last ran, so a turn that only answers a question or runs git ends at once (about 0.3 seconds): it compares git's tree hash of the files, worked out with a copy of the index, against the last one, kept in `.git/claude-check-on-stop`. | `.claude/hooks/check-on-stop.mjs`, in `.claude/settings.json` |
 | Claude Code, before a tool (PreToolUse) | Refuses Edit, Write, MultiEdit and NotebookEdit on any file named `.env`, and any Bash or PowerShell command that names `.env`, even to read it, because a shell command can't be reliably told apart as a read or a write. `.env.example` is allowed. | `.claude/hooks/protect-env.mjs`, in `.claude/settings.json` |
 
 **CI** (`.github/workflows/ci.yml`) runs on every push to any branch, as one job named `check`, with no secrets:
