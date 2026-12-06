@@ -12,6 +12,14 @@
         // Storage is blocked: light mode
       }
     </script>
+    <style>
+      /* The dark page before the stylesheet loads, which under npm run dev waits for the app's script.
+         The one colour outside tokens.css: it must match --page in dark mode, which src/lib/mode.test.ts checks. */
+      :root[data-mode='dark'] {
+        color-scheme: dark;
+        background: #04232e;
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="icon"

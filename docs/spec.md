@@ -295,7 +295,11 @@ Dark mode uses the brand skill's dark surfaces and the same fonts, shapes and st
 - **What is Midnight in light mode:**
   - The dashboard's top panel and the pipeline's summary bar stay Midnight, which stands out from the dark page as a lifted panel, with Sea Mist text (8.3:1).
   - The page header's main button is Sea Mist with Midnight text (8.3:1).
-  - Won is Sea Mist, and Lost is a dimmer grey, `#5F7A83`, so the two stay apart (3.1:1 between them, and at least 4.6:1 each on black). The other stage colours stay as they are.
+  - Won is Sea Mist, and Lost is a dimmer grey, `#5F7A83`, so the two stay apart (3.1:1 between them, and at least 4.6:1 each on black). The other stage colours stay as they are. Won's bar in the funnel has Midnight text (8.3:1).
+  - The revenue chart's line is Sea Mist, and its best-month label is Sea Mist with Midnight text. The charts' tooltips stay Midnight.
+  - Messages (toasts) are Sea Mist with Midnight text. Error messages stay Raspberry with white text, as in light mode.
+- **Raised surfaces:** shadows don't show on black, so dialogs, menus, the header search's results and a card being dragged have a faint Sea Mist outline instead, and the backdrop behind a dialog darkens the page.
+- **Pipeline columns** are a shade lighter than the page, so the black cards stand out.
 - **Everything follows the mode:** tables, forms, menus, dialogs and their backdrop, toasts and other messages, loading placeholders, late cards (tinted Raspberry), and the charts' lines, bars, labels and grid lines.
 - **The focus ring** stays Cerulean, 3px (5.3:1 on black, 4.1:1 on the page).
 
@@ -373,7 +377,7 @@ Plain business English, short labels, no jargon and no exclamation marks:
 - **Backend:** FastAPI on Python 3.12, in `backend/accountable/`. It keeps the data in SQLite with SQLAlchemy Core, with no raw SQL.
 - **Data:** the database file lives in `data/`, which git ignores (`ACCOUNTABLE_DB`, default `data/accountable.db`). The tests use databases of their own.
 - **One command:** `npm run dev` starts both, and prints the address to open.
-- **Colours:** every colour is a token in one place, `frontend/src/styles/tokens.css`. Dark mode gives the same tokens their dark values under one selector on the page's root element, and the components and charts use only the tokens, with no colours of their own. Light and dark mode need no extra library.
+- **Colours:** every colour is a token in one place, `frontend/src/styles/tokens.css`. Dark mode gives the same tokens their dark values under one selector on the page's root element, and the components and charts use only the tokens, with no colours of their own. The one exception is `index.html`, which repeats the dark page colour so the page is dark before the stylesheet loads; a test keeps it the same as the token. Light and dark mode need no extra library.
 
 ### Libraries
 

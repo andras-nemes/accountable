@@ -166,7 +166,8 @@
 }
 
 /* Dark mode: the brand's dark surfaces, with lighter shades for small text. Set by lib/mode.ts
-   and, before the page draws, by the script in index.html. */
+   and, before the page draws, by the script in index.html. index.html also repeats --page, to
+   draw the dark page before this stylesheet loads; lib/mode.test.ts keeps the two the same. */
 :root[data-mode='dark'] {
   color-scheme: dark;
 

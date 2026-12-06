@@ -13,7 +13,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Only read the current change's folder, the one for the branch you're on. The other folders are history, and `docs/spec.md` already describes what they built.
 
-When a change alters how Accountable behaves, update `docs/spec.md` in the same change so it still describes the whole product
+When a change alters how Accountable behaves, update `docs/spec.md` in the same change so it still describes the whole product. That includes how it looks, and anything decided while building it: a decision written in `docs/STATUS.md` about how Accountable looks or behaves goes in `docs/spec.md` too, not only in STATUS.md
 
 Update `docs/STATUS.md` when you finish a piece of work
 

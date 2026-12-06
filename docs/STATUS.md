@@ -7,12 +7,11 @@ The MVP in `docs/changes/mvp/plan.md` is built, phases 0 to 9. Every test in the
 Read this first when picking the work up in a new session.
 
 **The code.**
-- Everything is on the branch `accountable-mvp`, in two commits on top of `main`: the MVP with the first review's fixes, then the round 2 and 3 fixes and these notes.
-- Nothing is pushed and there's no pull request. `main` is unchanged.
+- The MVP (`accountable-mvp`) is merged into `main`. Each change since is on its own branch, named after its folder in `docs/changes/`.
 
 **The state.**
 - The MVP is complete. It has had a review against `docs/REVIEW.md` and two more bug hunts; every finding is fixed and listed under "Review findings" below.
-- `npm test` passes in about 3 minutes: 172 pytest, 198 Vitest and 61 Playwright tests, with unit test coverage of 94% for the backend and 81–88% for the frontend.
+- `npm test` passes. The test counts and coverage are under "Tests" below.
 - `npm run check` passes: formatting, lint, complexity, types, secrets and every test. See "Checks" below.
 
 **Waiting on people, not code.**
@@ -49,6 +48,7 @@ Read this first when picking the work up in a new session.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
 - **The dashboard's speed test can fail on a busy laptop.** Here it measures 400–460 ms against its 500 ms target, and over 500 ms when other programs are busy (518 and 569 ms on December 6, 2026). GitHub's runner measures about 210 ms, so CI is the reliable measure of speed. Decided: leave the test and the target as they are, and run the speed tests again on their own (`npx playwright test e2e/performance.spec.ts --project speed --no-deps`) before treating a local failure as a slower app.
 - **The Stop hook adds about 50 seconds to the end of a turn that changed files.** A turn that changed none ends at once. Delete `.git/claude-check-on-stop` to make it check again anyway.
+- **The end-to-end tests use the production build**, where the stylesheet loads in `<head>`. Under `npm run dev` it loads with the app's script, so anything that must happen before the page draws (such as dark mode) needs checking with `npm run dev` too.
 - **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
 
 **Known, left as it is.**
@@ -127,8 +127,12 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **How it works.** Every colour is a token in `frontend/src/styles/tokens.css`. Light mode is `:root`; dark mode is `:root[data-mode='dark']`, which gives the same tokens their dark values. `frontend/src/lib/mode.ts` reads, applies and saves the mode (local storage key `accountable.mode`). A few lines in `frontend/index.html` apply a stored dark mode before anything draws. The toggle is `ModeToggle`, at the foot of the rail.
 - **Light mode is unchanged.** Before any dark colour existed, every colour moved into a token, and the walkthrough screenshots came out pixel for pixel the same, apart from the clock times they show. Only the toggle is new.
 - **What guards it.** `styles/colours.test.ts` fails on any colour written outside `tokens.css`. `styles/tokens.test.ts` checks every text colour on its surface, in both modes, at 4.5:1. `e2e/accessibility.spec.ts` runs axe on every screen, dialog and menu in both modes. `e2e/mode.spec.ts` tests the toggle, the reload, the no-flash script (with the app's JavaScript blocked) and the charts, dialogs, menus and toasts.
-- **Decided in the build.** Each stage has its own token for text on its bar (`--stage-<stage>-on-bar`), so Lost's is white in dark mode (Midnight on its `#5F7A83` would be 2.6:1). A toast is Sea Mist with Midnight text in dark mode, and an error toast keeps its white text on Raspberry in both modes. Raised surfaces (dialogs, menus, a dragged card) get a faint Sea Mist ring in dark mode instead of a shadow, which doesn't show on black. Pipeline columns are a shade lighter than the page, so the black cards stand out.
+- **Decided in the build**, now in `docs/spec.md` too. Each stage has its own token for text on its bar (`--stage-<stage>-on-bar`), so Lost's is white in dark mode (Midnight on its `#5F7A83` would be 2.6:1). A toast is Sea Mist with Midnight text in dark mode, and an error toast keeps its white text on Raspberry in both modes. Raised surfaces (dialogs, menus, a dragged card) get a faint Sea Mist ring in dark mode instead of a shadow, which doesn't show on black. Pipeline columns are a shade lighter than the page, so the black cards stand out.
 - **Tests (December 6, 2026):** `npm run check` passes. 172 pytest, 374 Vitest (176 of them new for dark mode, most of them one contrast pair each) and 78 Playwright tests. Frontend coverage 87% of statements, 82% of branches.
+- **Review (December 6, 2026)**, against `docs/REVIEW.md`. Two Important findings, both fixed:
+  1. Under `npm run dev`, the stylesheet loads with the app's script, so a stored dark mode could show a blank white page first. `index.html` now draws the dark page colour itself, and `lib/mode.test.ts` checks it matches the token. Checked against the development server with the app's script blocked: the page is dark.
+  2. The dark-mode looks decided in the build (toasts, raised surfaces, columns, the chart's line and label) were only in this file. They're now in `docs/spec.md`.
+- **Harness improved (`docs/IMPROVE.md`).** Decisions kept in STATUS.md but not in the spec happened in the MVP too, so `AGENTS.md` and `docs/REVIEW.md` now say they belong in the spec. The development build's late stylesheet is a new pitfall below.
 - **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `e2e/mode.spec.ts` rewrites them on every run, like the walkthrough.
 
 ## Tests
@@ -266,8 +270,7 @@ Checked and fine: a card dropped while the board is refetching keeps its new pla
 
 ## Next
 
-1. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours. A change of colour goes in `tokens.css` only. Then `docs/IMPROVE.md` at Deploy, and the merge.
+1. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours, then the merge. A change of colour goes in `tokens.css` (and, for the dark page colour, `index.html` too, which a test checks).
 2. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
 3. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
 4. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.
-5. When it's signed off: push `accountable-mvp` and open a pull request into `main`.

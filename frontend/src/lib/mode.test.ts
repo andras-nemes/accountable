@@ -70,4 +70,15 @@ describe('index.html', () => {
     expect(head).toContain(`localStorage.getItem('${MODE_STORAGE_KEY}') === 'dark'`)
     expect(head).toContain(`setAttribute('data-mode', 'dark')`)
   })
+
+  it('draws the dark page before any stylesheet loads, in the same colour as the tokens', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '../../index.html'), 'utf8')
+    const tokens = fs.readFileSync(path.resolve(__dirname, '../styles/tokens.css'), 'utf8')
+    const early = html.match(/:root\[data-mode='dark'\] \{([^}]*)\}/)?.[1] ?? ''
+    const darkTokens = tokens.slice(tokens.indexOf(":root[data-mode='dark']"))
+    const darkPage = darkTokens.match(/--page:\s*(#[0-9a-f]{6});/i)?.[1]
+    expect(darkPage).toBeDefined()
+    expect(early).toContain(`background: ${darkPage};`)
+    expect(early).toContain('color-scheme: dark;')
+  })
 })
