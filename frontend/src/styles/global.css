@@ -551,10 +551,16 @@ table.data th[aria-sort='ascending'],
 table.data th[aria-sort='descending'] {
   color: var(--ink);
 }
+/* A long website, email or name breaks inside the word rather than widening the table past its panel,
+   which hides the last columns and the row's buttons. Figures stay on one line. */
 table.data td {
   padding: 10px 16px;
   border-top: 1px solid var(--line);
   vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+table.data td .num {
+  white-space: nowrap;
 }
 table.data tbody tr {
   cursor: pointer;
@@ -935,12 +941,14 @@ table.data td.actions {
   font: 500 12px var(--mono);
   color: var(--muted);
 }
+/* Large totals don't fit beside the expected revenue in a narrow column, so it moves under them */
 .ch .v {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   margin-top: 8px;
-  gap: 6px;
+  gap: 2px 6px;
 }
 .ch .v b {
   font: 600 16px var(--mono);
@@ -1025,6 +1033,10 @@ table.data td.actions {
 .card .pr {
   font: 500 11.5px var(--mono);
   color: var(--muted);
+}
+.card-name,
+.card .o {
+  overflow-wrap: anywhere;
 }
 .card-name {
   font-size: 13.5px;
@@ -1384,7 +1396,8 @@ table.data td.actions {
 }
 .fe {
   display: grid;
-  grid-template-columns: 10px 1fr auto;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   gap: 10px;
   padding: 8px 0;
   font-size: 13px;
@@ -1470,7 +1483,8 @@ table.data td.actions {
   padding: 8px 10px;
 }
 
-/* The lower dashboard row: three panels of one height, lists scroll inside. */
+/* The lower dashboard row: three panels of one height, lists scroll inside. A long word in a
+   follow-up or an activity breaks, so the date beside it stays in view. */
 .panel.lower {
   height: 300px;
   display: flex;
@@ -1488,7 +1502,8 @@ table.data td.actions {
 }
 .follow-up-list li {
   display: grid;
-  grid-template-columns: 18px 1fr auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   gap: 10px;
   align-items: start;
 }
