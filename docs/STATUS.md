@@ -163,7 +163,14 @@ What the checks changed when they came in:
 | Claude Code, turn ends (Stop) | Runs `npm run check:quick`, about 50 seconds. On a failure it stops the turn from ending and sends the failed steps' output back to Claude. When Claude is already carrying on because of it (`stop_hook_active`), it lets the turn end, so it can't loop. | `.claude/hooks/check-on-stop.mjs`, in `.claude/settings.json` |
 | Claude Code, before a tool (PreToolUse) | Refuses Edit, Write, MultiEdit and NotebookEdit on any file named `.env`, and any Bash or PowerShell command that names `.env`, even to read it, because a shell command can't be reliably told apart as a read or a write. `.env.example` is allowed. | `.claude/hooks/protect-env.mjs`, in `.claude/settings.json` |
 
-How they were tested (December 6, 2026):
+**CI** (`.github/workflows/ci.yml`) runs on every push to any branch, as one job named `check`, with no secrets:
+
+1. gitleaks 8.30.1, downloaded and checked against its SHA-256, scans every commit on every branch and the working folder before anything else is installed, so a leaked secret fails the run straight away.
+2. Node 26 and uv (the latest, from `astral-sh/setup-uv@v10.4.2`; it has no major-version tags such as `v10`), then `npm ci` and `uv sync --locked`.
+3. `npm run check`. The end-to-end tests use the Google Chrome already on GitHub's Ubuntu runner, not Playwright's Chromium.
+4. If it fails, it uploads `playwright-report/` (Playwright writes an HTML report when `CI` is set) and `test-results/` (traces) as the `playwright-report` artifact, kept for 14 days.
+
+How the hooks were tested (December 6, 2026):
 
 - **Pre-commit:** misformatted staged TypeScript and Python came out formatted, with imports sorted, in the index. A real `git commit` with an ESLint error stopped at ESLint, and one with a fake GitHub token stopped at gitleaks; neither made a commit. With gitleaks off the PATH, the hook prints how to install it and fails.
 - **Stop:** run with a sample Stop input. With a lint error and a misformatted Python file it exited 2 with the three failed steps and their errors. With a clean tree it exited 0. With `stop_hook_active: true` it exited 0 at once, in about 0.1 seconds.
