@@ -12,7 +12,7 @@ Read this first when picking the work up in a new session.
 
 **The state.**
 - The MVP is complete. It has had a review against `docs/REVIEW.md` and two more bug hunts; every finding is fixed and listed under "Review findings" below.
-- `npm test` passes in about 3 minutes: 172 pytest, 198 Vitest and 59 Playwright tests, with unit test coverage of 94% for the backend and 81–88% for the frontend.
+- `npm test` passes in about 3 minutes: 172 pytest, 198 Vitest and 61 Playwright tests, with unit test coverage of 94% for the backend and 81–88% for the frontend.
 - `npm run check` passes: formatting, lint, complexity, types, secrets and every test. See "Checks" below.
 
 **Waiting on people, not code.**
@@ -47,6 +47,7 @@ Read this first when picking the work up in a new session.
 - **Leave `README.md` alone.** It's the course's guide.
 - **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
+- **The dashboard's speed test can fail on a busy laptop.** Here it measures 400–460 ms against its 500 ms target, and over 500 ms when other programs are busy (518 and 569 ms on December 6, 2026). GitHub's runner measures about 210 ms, so CI is the reliable measure of speed. Decided: leave the test and the target as they are, and run the speed tests again on their own (`npx playwright test e2e/performance.spec.ts --project speed --no-deps`) before treating a local failure as a slower app.
 - **The Stop hook adds about 50 seconds to the end of each turn**, even a turn that only answered a question.
 - **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
 
@@ -125,7 +126,7 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
 - **Frontend (Vitest), 198 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 59 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
+- **End to end (Playwright with Chrome), 61 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.

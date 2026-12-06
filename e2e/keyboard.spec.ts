@@ -10,7 +10,9 @@ async function tabTo(page: Page, target: Target, { max = 120, back }: { max?: nu
   // Go whichever way is shorter: backwards when the target comes before the focus.
   back ??= await target.evaluate((el) => {
     const active = document.activeElement
-    return !!active && active !== document.body && !!(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)
+    return (
+      !!active && active !== document.body && !!(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)
+    )
   })
   for (let i = 0; i <= max; i++) {
     // One trip to the page per key press: is the target focused, and can the focus be seen?
@@ -86,13 +88,14 @@ test('go to each section with the keyboard', async ({ page }) => {
   for (const name of ['Organizations', 'Contacts', 'Deals', 'Pipeline', 'Dashboard']) await goToSection(page, name)
 })
 
-test('add, edit and delete records in each table with the keyboard, with the focus returned', async ({ page }) => {
-  await page.goto('/')
-  for (const [section, add, extra] of [
-    ['Organizations', 'Add organization', null],
-    ['Contacts', 'Add contact', null],
-    ['Deals', 'Add deal', 'Value, US dollars'],
-  ] as const) {
+// One test per table, so each stays well inside the time limit on a busy computer
+for (const [section, add, extra, kind] of [
+  ['Organizations', 'Add organization', null, 'organization'],
+  ['Contacts', 'Add contact', null, 'contact'],
+  ['Deals', 'Add deal', 'Value, US dollars', 'deal'],
+] as const) {
+  test(`add, edit and delete ${section.toLowerCase()} with the keyboard, with the focus returned`, async ({ page }) => {
+    await page.goto('/')
     await goToSection(page, section)
     const addButton = page.getByRole('button', { name: add })
     await tabTo(page, addButton)
@@ -134,21 +137,21 @@ test('add, edit and delete records in each table with the keyboard, with the foc
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: add })).toBeHidden()
     await expect(addAgain).toBeFocused()
-  }
 
-  // Delete one.
-  const remove = page.getByRole('button', { name: 'Delete Keyboard Deals 2' })
-  await tabTo(page, remove)
-  await page.keyboard.press('Enter')
-  const ask = page.getByRole('alertdialog', { name: 'Delete Keyboard Deals 2?' })
-  await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused()
-  // Delete is turned on once the question says what the delete will do, as a person would wait to read
-  await expect(ask.getByTestId('delete-consequence')).toBeVisible()
-  await page.keyboard.press('Tab')
-  await expect(ask.getByRole('button', { name: 'Delete deal' })).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(page.getByTestId('result-count')).toHaveText('0 results')
-})
+    // Delete it.
+    const remove = page.getByRole('button', { name: `Delete Keyboard ${section} 2` })
+    await tabTo(page, remove)
+    await page.keyboard.press('Enter')
+    const ask = page.getByRole('alertdialog', { name: `Delete Keyboard ${section} 2?` })
+    await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    // Delete is turned on once the question says what the delete will do, as a person would wait to read
+    await expect(ask.getByTestId('delete-consequence')).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(ask.getByRole('button', { name: `Delete ${kind}` })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('result-count')).toHaveText('0 results')
+  })
+}
 
 test('open a record from its row with Enter, log an activity and mark a follow-up done', async ({ page }) => {
   await page.goto('/contacts')
