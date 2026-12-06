@@ -75,7 +75,7 @@ export function PipelinePage() {
             >
               {OPEN_STAGES.map((s) => {
                 const c = board.columns.find((col) => col.stage === s)!
-                return <i key={s} style={{ flex: c.value || 0.0001, background: STAGE_COLORS[s].onDark }} />
+                return <i key={s} style={{ flex: c.value || 0.0001, background: STAGE_COLORS[s].onHero }} />
               })}
             </div>
           </section>

@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import { formatLongDate } from '../lib/format'
 import { localToday } from '../lib/today'
 import { Icon, type IconName } from './Icon'
+import { ModeToggle } from './ModeToggle'
 
 const SECTIONS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
@@ -12,7 +13,7 @@ const SECTIONS: { to: string; label: string; icon: IconName; end?: boolean }[] =
   { to: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
 ]
 
-/** Mockup 3's white icon rail, with each section's full name, and the page area. */
+/** Mockup 3's icon rail, with each section's full name and the mode toggle at its foot, and the page area. */
 export function AppShell() {
   return (
     <>
@@ -33,6 +34,7 @@ export function AppShell() {
                 </NavLink>
               ))}
             </nav>
+            <ModeToggle />
           </div>
         </aside>
         <main id="main" className="main" tabIndex={-1}>

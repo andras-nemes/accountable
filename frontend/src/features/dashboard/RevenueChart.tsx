@@ -67,12 +67,12 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
           <div className="chart-box" style={{ height: 236 }} data-testid="revenue-chart">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data} margin={{ top: 12, right: 28, bottom: 0, left: 0 }} accessibilityLayer={false}>
-                <CartesianGrid stroke="#E3EAEC" vertical={false} />
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                 <XAxis
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                  tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                 />
                 <YAxis
                   width={56}
@@ -80,26 +80,26 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) => formatMoneyCompact(v)}
-                  tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                  tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                 />
                 <Tooltip
                   formatter={(v) => [formatMoney(Number(v)), 'Revenue won']}
                   contentStyle={{
                     borderRadius: 10,
                     border: 0,
-                    background: '#073B4C',
-                    color: '#fff',
+                    background: 'var(--tooltip-bg)',
+                    color: 'var(--tooltip-ink)',
                     fontFamily: 'JetBrains Mono',
                     fontSize: 12,
                   }}
-                  itemStyle={{ color: '#fff' }}
-                  labelStyle={{ color: '#CDD8DB' }}
+                  itemStyle={{ color: 'var(--tooltip-ink)' }}
+                  labelStyle={{ color: 'var(--tooltip-label)' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="value"
                   stroke="none"
-                  fill="#073B4C"
+                  fill="var(--chart-line)"
                   fillOpacity={0.05}
                   isAnimationActive={false}
                   tooltipType="none"
@@ -107,7 +107,7 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                 <Line
                   type="monotone"
                   dataKey="done"
-                  stroke="#073B4C"
+                  stroke="var(--chart-line)"
                   strokeWidth={2.25}
                   dot={false}
                   isAnimationActive={false}
@@ -115,13 +115,13 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                 />
                 {best && bestLabel && (
                   <>
-                    <ReferenceLine x={bestLabel} stroke="#073B4C" strokeDasharray="2 3" />
+                    <ReferenceLine x={bestLabel} stroke="var(--chart-line)" strokeDasharray="2 3" />
                     <ReferenceDot
                       x={bestLabel}
                       y={best.value}
                       r={4.5}
-                      fill="#073B4C"
-                      stroke="#fff"
+                      fill="var(--chart-line)"
+                      stroke="var(--chart-dot-ring)"
                       strokeWidth={2}
                       label={(props: { viewBox?: { x?: number; y?: number } }) => (
                         <Callout
@@ -142,7 +142,7 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                       value: 'so far',
                       position: 'top',
                       offset: 10,
-                      fill: '#4E6B75',
+                      fill: 'var(--chart-tick)',
                       fontSize: 11,
                       fontFamily: 'JetBrains Mono',
                     }}
@@ -151,10 +151,10 @@ export function RevenueChart({ months, revenue }: { months: Dashboard['months'];
                 <Line
                   type="monotone"
                   dataKey="sofar"
-                  stroke="#073B4C"
+                  stroke="var(--chart-line)"
                   strokeWidth={2.25}
                   strokeDasharray="5 5"
-                  dot={{ r: 3.5, fill: '#073B4C' }}
+                  dot={{ r: 3.5, fill: 'var(--chart-line)' }}
                   isAnimationActive={false}
                   tooltipType="none"
                 />
@@ -172,12 +172,12 @@ function Callout({ x, y, text }: { x: number; y: number; text: string }) {
   const width = text.length * 7.4 + 16
   return (
     <g transform={`translate(${x - width / 2}, ${y - 36})`}>
-      <rect width={width} height={22} rx={6} fill="#073B4C" />
+      <rect width={width} height={22} rx={6} fill="var(--callout-bg)" />
       <text
         x={width / 2}
         y={15}
         textAnchor="middle"
-        fill="#fff"
+        fill="var(--callout-ink)"
         fontSize={12}
         fontWeight={600}
         fontFamily="JetBrains Mono"

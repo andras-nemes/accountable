@@ -453,6 +453,9 @@ With the large data (about 5,000 contacts, 2,000 deals and 20,000 activities), o
   - Money and date formatting in more than one locale.
   - Form checks.
   - The figures shown on the pipeline when a card moves.
+  - The mode toggle, and reading, applying and remembering the mode.
+  - The contrast of every text colour on its surface, in light mode and in dark mode, read from `tokens.css`.
+  - No colour anywhere in the frontend outside `tokens.css`.
 - **End-to-end tests (Playwright with the installed Chrome, `e2e/`):**
   - A walkthrough of every section and action, saving a screenshot of each screen to `docs/walkthrough/`.
   - Changes still there after a refresh and after a restart.

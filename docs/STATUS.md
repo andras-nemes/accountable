@@ -120,13 +120,23 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Review and two bug hunts**, with every finding fixed. See "Review findings" below.
 - **Faster tests.** `npm test` takes about 2¼ minutes, down from about 4¼. See "How long the tests take".
 - **Checks (December 6, 2026).** `npm run check`, `npm run check:quick` and `npm run format`, and unit test coverage of at least 80% in `npm test`. See "Checks".
+- **Dark mode (December 6, 2026, branch `dark-mode`).** Built to `docs/changes/dark-mode/plan.md`, phases 0 to 5, and every test in its Proof section passes. See "Dark mode" below.
+
+## Dark mode
+
+- **How it works.** Every colour is a token in `frontend/src/styles/tokens.css`. Light mode is `:root`; dark mode is `:root[data-mode='dark']`, which gives the same tokens their dark values. `frontend/src/lib/mode.ts` reads, applies and saves the mode (local storage key `accountable.mode`). A few lines in `frontend/index.html` apply a stored dark mode before anything draws. The toggle is `ModeToggle`, at the foot of the rail.
+- **Light mode is unchanged.** Before any dark colour existed, every colour moved into a token, and the walkthrough screenshots came out pixel for pixel the same, apart from the clock times they show. Only the toggle is new.
+- **What guards it.** `styles/colours.test.ts` fails on any colour written outside `tokens.css`. `styles/tokens.test.ts` checks every text colour on its surface, in both modes, at 4.5:1. `e2e/accessibility.spec.ts` runs axe on every screen, dialog and menu in both modes. `e2e/mode.spec.ts` tests the toggle, the reload, the no-flash script (with the app's JavaScript blocked) and the charts, dialogs, menus and toasts.
+- **Decided in the build.** Each stage has its own token for text on its bar (`--stage-<stage>-on-bar`), so Lost's is white in dark mode (Midnight on its `#5F7A83` would be 2.6:1). A toast is Sea Mist with Midnight text in dark mode, and an error toast keeps its white text on Raspberry in both modes. Raised surfaces (dialogs, menus, a dragged card) get a faint Sea Mist ring in dark mode instead of a shadow, which doesn't show on black. Pipeline columns are a shade lighter than the page, so the black cards stand out.
+- **Tests (December 6, 2026):** `npm run check` passes. 172 pytest, 374 Vitest (176 of them new for dark mode, most of them one contrast pair each) and 78 Playwright tests. Frontend coverage 87% of statements, 82% of branches.
+- **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `e2e/mode.spec.ts` rewrites them on every run, like the walkthrough.
 
 ## Tests
 
 - **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
-- **Frontend (Vitest), 198 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Frontend (Vitest), 374 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 61 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
+- **End to end (Playwright with Chrome), 78 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
@@ -256,7 +266,8 @@ Checked and fine: a card dropped while the board is refetching keeps its new pla
 
 ## Next
 
-1. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
-2. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
-3. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.
-4. When it's signed off: push `accountable-mvp` and open a pull request into `main`.
+1. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours. A change of colour goes in `tokens.css` only. Then `docs/IMPROVE.md` at Deploy, and the merge.
+2. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
+3. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
+4. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.
+5. When it's signed off: push `accountable-mvp` and open a pull request into `main`.

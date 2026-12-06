@@ -39,3 +39,8 @@ export function dialog(page: Page, name: string | RegExp) {
 export function field(scope: ReturnType<Page['getByRole']>, name: string) {
   return scope.getByLabel(name, { exact: true })
 }
+
+/** Opens every page in dark mode, as if it had been chosen before: it's stored before any page script runs. */
+export async function startInDarkMode(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('accountable.mode', 'dark'))
+}

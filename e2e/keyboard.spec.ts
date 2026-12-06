@@ -88,6 +88,17 @@ test('go to each section with the keyboard', async ({ page }) => {
   for (const name of ['Organizations', 'Contacts', 'Deals', 'Pipeline', 'Dashboard']) await goToSection(page, name)
 })
 
+test('switch to dark mode and back with the keyboard, from the foot of the rail', async ({ page }) => {
+  await page.goto('/')
+  await tabTo(page, page.getByRole('button', { name: 'Dark mode' }))
+  await page.keyboard.press('Enter')
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+  await expect(page.getByRole('button', { name: 'Light mode' })).toBeFocused()
+  await page.keyboard.press(' ')
+  await expect(page.locator('html')).not.toHaveAttribute('data-mode')
+  await expect(page.getByRole('button', { name: 'Dark mode' })).toBeFocused()
+})
+
 // One test per table, so each stays well inside the time limit on a busy computer
 for (const [section, add, extra, kind] of [
   ['Organizations', 'Add organization', null, 'organization'],

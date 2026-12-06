@@ -1,4 +1,5 @@
-/* Accountable brand tokens. See docs/spec.md, "Look and feel". */
+/* Accountable's tokens, the only place colours live. See docs/spec.md, "Look and feel".
+   Light mode is :root. Dark mode gives the same colour tokens their dark values below. */
 :root {
   /* Ink */
   --ink: #073b4c;
@@ -40,6 +41,108 @@
   --cerulean-light: #3fb6dd;
   --raspberry-light: #ff9db4;
 
+  /* Text on a strong colour: Cerulean, Raspberry, Midnight */
+  --on-strong: #ffffff;
+  --link-underline: rgba(11, 106, 138, 0.45);
+
+  /* Buttons */
+  --button-hover: #e6eef0;
+  --primary-bg: #073b4c;
+  --primary-ink: #ffffff;
+  --primary-hover: #0b4d63;
+  --action-ink: #073b4c;
+  --action-hover: #05c492;
+  --danger-bg: #c21e4a;
+  --danger-hover: #a3173d;
+  --segment-on: #ffffff;
+
+  /* Fields, tables, menus and other raised surfaces */
+  --field-focus: #ffffff;
+  --table-head: #f7fafa;
+  --row-hover: #f7fafa;
+  --menu-bg: #ffffff;
+  --mark-bg: #073b4c;
+  --skeleton-from: #e8eef0;
+  --skeleton-to: #f2f6f7;
+  --toast-bg: #073b4c;
+  --toast-ink: #ffffff;
+  --backdrop: rgba(7, 59, 76, 0.35);
+  --shadow-dialog: 0 24px 48px -24px rgba(7, 59, 76, 0.45);
+  --shadow-menu: 0 16px 36px -12px rgba(7, 59, 76, 0.35), 0 0 0 1px rgba(7, 59, 76, 0.06);
+  --shadow-segment: 0 1px 2px rgba(7, 59, 76, 0.12);
+  --shadow-toast: 0 12px 28px -12px rgba(7, 59, 76, 0.5);
+  --shadow-drag: 0 18px 36px -12px rgba(7, 59, 76, 0.45);
+  --shadow-quick: 0 12px 28px -12px rgba(7, 59, 76, 0.3);
+
+  /* The Midnight panels: the dashboard's top panel and the pipeline's summary bar */
+  --hero: #073b4c;
+  --hero-ink: #cdd8db;
+  --hero-strong: #ffffff;
+  --hero-tile: rgba(205, 216, 219, 0.08);
+  --hero-bar: rgba(205, 216, 219, 0.2);
+  --hero-key: rgba(205, 216, 219, 0.35);
+
+  /* The pipeline */
+  --column-bg: rgba(255, 255, 255, 0.55);
+  --column-closed-bg: rgba(255, 255, 255, 0.35);
+  --card-closed: rgba(255, 255, 255, 0.8);
+  --add-hover: rgba(255, 255, 255, 0.8);
+  --late-card: var(--raspberry-tint);
+
+  /* Stages. fill: the stage colour; text: small text in it; tint: a badge behind that text;
+     bar: a bar with text on it, in on-bar; on-hero: the stage on a Midnight panel. */
+  --stage-new: #06d6a0;
+  --stage-new-text: #047a5c;
+  --stage-new-tint: #d3f7ec;
+  --stage-new-bar: #06d6a0;
+  --stage-new-on-bar: #073b4c;
+  --stage-new-on-hero: #06d6a0;
+  --stage-qualified: #ffc145;
+  --stage-qualified-text: #8c5e00;
+  --stage-qualified-tint: #fff0cc;
+  --stage-qualified-bar: #ffc145;
+  --stage-qualified-on-bar: #073b4c;
+  --stage-qualified-on-hero: #ffc145;
+  --stage-proposal: #f78c6b;
+  --stage-proposal-text: #a8452a;
+  --stage-proposal-tint: #fde2d9;
+  --stage-proposal-bar: #f78c6b;
+  --stage-proposal-on-bar: #073b4c;
+  --stage-proposal-on-hero: #f78c6b;
+  --stage-negotiation: #118ab2;
+  --stage-negotiation-text: #0b6a8a;
+  --stage-negotiation-tint: #d4ebf3;
+  --stage-negotiation-bar: #0b6a8a;
+  --stage-negotiation-on-bar: #ffffff;
+  --stage-negotiation-on-hero: #3fb6dd;
+  --stage-won: #073b4c;
+  --stage-won-text: #073b4c;
+  --stage-won-tint: #dce6e9;
+  --stage-won-bar: #073b4c;
+  --stage-won-on-bar: #ffffff;
+  --stage-won-on-hero: #cdd8db;
+  --stage-lost: #9db0b6;
+  --stage-lost-text: #4e6b75;
+  --stage-lost-tint: #e6ecee;
+  --stage-lost-bar: #9db0b6;
+  --stage-lost-on-bar: #073b4c;
+  --stage-lost-on-hero: #9db0b6;
+
+  /* Charts */
+  --chart-grid: #e3eaec;
+  --chart-tick: #4e6b75;
+  --chart-line: #073b4c;
+  --chart-dot-ring: #ffffff;
+  --chart-bar: #118ab2;
+  --chart-bar-current: #9db0b6;
+  --chart-cursor: rgba(17, 138, 178, 0.08);
+  --chart-label: #073b4c;
+  --callout-bg: #073b4c;
+  --callout-ink: #ffffff;
+  --tooltip-bg: #073b4c;
+  --tooltip-ink: #ffffff;
+  --tooltip-label: #cdd8db;
+
   /* Fonts */
   --sans: 'Instrument Sans', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
@@ -60,4 +163,92 @@
 
   /* Focus ring: Cerulean, 3px */
   --focus: 0 0 0 3px var(--cerulean);
+}
+
+/* Dark mode: the brand's dark surfaces, with lighter shades for small text. Set by lib/mode.ts
+   and, before the page draws, by the script in index.html. */
+:root[data-mode='dark'] {
+  color-scheme: dark;
+
+  --ink: #cdd8db;
+  --muted: #8fa5ac;
+
+  --page: #04232e;
+  --panel: #000000;
+  --line: #1a3f4a;
+
+  --green-t: #06d6a0;
+  --marigold-t: #ffc145;
+  --coral-t: #f78c6b;
+  --cerulean-t: #3fb6dd;
+  --raspberry-t: #ff9db4;
+
+  --green-tint: #01271d;
+  --marigold-tint: #2e230c;
+  --coral-tint: #2c1913;
+  --cerulean-tint: #031920;
+  --raspberry-tint: #2b0d14;
+  --grey-tint: #1c2021;
+
+  --link-underline: rgba(63, 182, 221, 0.5);
+
+  --button-hover: #12333d;
+  --primary-bg: #cdd8db;
+  --primary-ink: #073b4c;
+  --primary-hover: #e6eef0;
+  --segment-on: #000000;
+
+  --field-focus: #000000;
+  --table-head: #071d24;
+  --row-hover: #071d24;
+  --menu-bg: #000000;
+  --skeleton-from: #0a2a35;
+  --skeleton-to: #12343f;
+  --toast-bg: #cdd8db;
+  --toast-ink: #073b4c;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  /* Shadows don't show on black, so raised surfaces get a faint Sea Mist ring instead */
+  --shadow-dialog: 0 0 0 1px rgba(205, 216, 219, 0.16), 0 24px 48px -24px rgba(0, 0, 0, 0.9);
+  --shadow-menu: 0 0 0 1px rgba(205, 216, 219, 0.16), 0 16px 36px -12px rgba(0, 0, 0, 0.9);
+  --shadow-segment: 0 0 0 1px rgba(205, 216, 219, 0.12);
+  --shadow-toast: 0 12px 28px -12px rgba(0, 0, 0, 0.9);
+  --shadow-drag: 0 0 0 1px rgba(205, 216, 219, 0.2), 0 18px 36px -12px rgba(0, 0, 0, 0.9);
+  --shadow-quick: 0 12px 28px -12px rgba(0, 0, 0, 0.9);
+
+  /* Columns a shade lighter than the page, so the black cards stand out */
+  --column-bg: rgba(205, 216, 219, 0.05);
+  --column-closed-bg: rgba(205, 216, 219, 0.03);
+  --card-closed: rgba(0, 0, 0, 0.6);
+  --add-hover: rgba(0, 0, 0, 0.4);
+  --late-card: #260b12;
+
+  /* Won is Sea Mist and Lost a dimmer grey, so both show on black and stay apart */
+  --stage-new-text: #06d6a0;
+  --stage-new-tint: #01271d;
+  --stage-qualified-text: #ffc145;
+  --stage-qualified-tint: #2e230c;
+  --stage-proposal-text: #f78c6b;
+  --stage-proposal-tint: #2c1913;
+  --stage-negotiation-text: #3fb6dd;
+  --stage-negotiation-tint: #031920;
+  --stage-won: #cdd8db;
+  --stage-won-text: #cdd8db;
+  --stage-won-tint: #1c1e1f;
+  --stage-won-bar: #cdd8db;
+  --stage-won-on-bar: #073b4c;
+  --stage-lost: #5f7a83;
+  --stage-lost-text: #8fa5ac;
+  --stage-lost-tint: #1c2021;
+  --stage-lost-bar: #5f7a83;
+  --stage-lost-on-bar: #ffffff;
+
+  --chart-grid: #1a3f4a;
+  --chart-tick: #8fa5ac;
+  --chart-line: #cdd8db;
+  --chart-dot-ring: #000000;
+  --chart-bar-current: #5f7a83;
+  --chart-cursor: rgba(63, 182, 221, 0.12);
+  --chart-label: #cdd8db;
+  --callout-bg: #cdd8db;
+  --callout-ink: #073b4c;
 }

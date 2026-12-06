@@ -5,7 +5,7 @@ import { formatWhen } from '../../lib/format'
 import { STAGE_COLORS, TYPE_LABELS } from '../../lib/stages'
 import { localToday } from '../../lib/today'
 
-const TYPE_COLORS = { call: '#06D6A0', email: '#FFC145', note: '#F78C6B' }
+const TYPE_COLORS = { call: 'var(--green)', email: 'var(--marigold)', note: 'var(--coral)' }
 
 /** The 10 newest activities and stage changes, each linked to its record. */
 export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {

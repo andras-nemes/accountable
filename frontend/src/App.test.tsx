@@ -39,6 +39,16 @@ describe('App', () => {
     await waitFor(() => expect(document.title).toBe('Organizations · Accountable'))
   })
 
+  it.each(['/', '/organizations', '/contacts', '/deals', '/pipeline'])(
+    'has the mode toggle at the foot of the rail, after the sections, on %s',
+    async (path) => {
+      open(path)
+      const menu = await screen.findByRole('navigation', { name: 'Main' })
+      const toggle = screen.getByRole('button', { name: 'Dark mode' })
+      expect(menu.parentElement?.lastElementChild).toBe(toggle)
+    },
+  )
+
   it('says there is nothing at an unknown address', async () => {
     open('/nowhere')
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()

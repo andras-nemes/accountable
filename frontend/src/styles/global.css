@@ -35,7 +35,7 @@ dd a,
 .entry-meta a,
 .link-list .s a {
   text-decoration: underline;
-  text-decoration-color: rgba(11, 106, 138, 0.45);
+  text-decoration-color: var(--link-underline);
   text-underline-offset: 2px;
 }
 
@@ -87,8 +87,8 @@ textarea {
   left: 12px;
   top: -60px;
   z-index: 100;
-  background: var(--ink);
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-ink);
   padding: 10px 14px;
   border-radius: var(--radius-m);
   font-weight: 600;
@@ -122,7 +122,7 @@ textarea {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--mark-bg);
   color: var(--green);
   display: grid;
   place-items: center;
@@ -134,7 +134,8 @@ textarea {
   flex-direction: column;
   gap: 6px;
 }
-.rail a {
+.rail a,
+.mode-toggle {
   width: 88px;
   padding: 10px 0 8px;
   border-radius: 12px;
@@ -147,9 +148,17 @@ textarea {
   color: var(--muted);
   text-decoration: none;
 }
-.rail a:hover {
+.rail a:hover,
+.mode-toggle:hover {
   background: var(--page);
   color: var(--ink);
+}
+/* The mode toggle sits at the foot of the rail, under the sections */
+.mode-toggle {
+  margin-top: auto;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 .rail a.active {
   background: var(--green-tint);
@@ -223,7 +232,7 @@ svg.i.s {
   text-decoration: none;
 }
 .btn:hover {
-  background: #e6eef0;
+  background: var(--button-hover);
   text-decoration: none;
 }
 .btn:disabled {
@@ -234,25 +243,25 @@ svg.i.s {
   background: var(--page);
 }
 .btn.header-primary {
-  background: var(--ink);
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-ink);
 }
 .btn.header-primary:hover {
-  background: #0b4d63;
+  background: var(--primary-hover);
 }
 .btn.primary {
   background: var(--green);
-  color: var(--ink);
+  color: var(--action-ink);
 }
 .btn.primary:hover {
-  background: #05c492;
+  background: var(--action-hover);
 }
 .btn.danger {
-  background: var(--raspberry-t);
-  color: #fff;
+  background: var(--danger-bg);
+  color: var(--on-strong);
 }
 .btn.danger:hover {
-  background: #a3173d;
+  background: var(--danger-hover);
 }
 .btn.small {
   height: 30px;
@@ -356,13 +365,13 @@ svg.i.s {
 .field select:focus-visible,
 .field textarea:focus-visible,
 .input:focus-visible {
-  background: #fff;
+  background: var(--field-focus);
   box-shadow: inset 0 0 0 2px var(--cerulean);
   border-radius: var(--radius-s);
 }
 .field [aria-invalid='true'] {
   border-color: var(--raspberry-t);
-  background: #fff;
+  background: var(--field-focus);
 }
 .field input.mono {
   font-family: var(--mono);
@@ -401,7 +410,7 @@ svg.i.s {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.35);
+  background: var(--backdrop);
   z-index: 50;
 }
 .dialog {
@@ -416,7 +425,7 @@ svg.i.s {
   background: var(--panel);
   border-radius: var(--radius-xl);
   padding: 24px;
-  box-shadow: 0 24px 48px -24px rgba(7, 59, 76, 0.45);
+  box-shadow: var(--shadow-dialog);
 }
 .dialog.narrow {
   width: min(440px, calc(100vw - 48px));
@@ -520,7 +529,7 @@ table.data th {
   font-weight: 600;
   color: var(--muted);
   padding: 8px 16px;
-  background: #f7fafa;
+  background: var(--table-head);
   white-space: nowrap;
 }
 table.data th.numeric,
@@ -551,7 +560,7 @@ table.data tbody tr {
   cursor: pointer;
 }
 table.data tbody tr:hover {
-  background: #f7fafa;
+  background: var(--row-hover);
 }
 table.data tbody tr:focus-visible {
   box-shadow: inset var(--focus);
@@ -598,9 +607,9 @@ table.data td.actions {
   cursor: pointer;
 }
 .segmented button[aria-pressed='true'] {
-  background: #fff;
+  background: var(--segment-on);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(7, 59, 76, 0.12);
+  box-shadow: var(--shadow-segment);
 }
 
 /* ---------- States ---------- */
@@ -632,7 +641,7 @@ table.data td.actions {
   margin-bottom: 16px;
 }
 .skeleton {
-  background: linear-gradient(90deg, #e8eef0 0%, #f2f6f7 50%, #e8eef0 100%);
+  background: linear-gradient(90deg, var(--skeleton-from) 0%, var(--skeleton-to) 50%, var(--skeleton-from) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
   border-radius: var(--radius-s);
@@ -663,19 +672,20 @@ table.data td.actions {
   gap: 8px;
 }
 .toast {
-  background: var(--ink);
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
   border-radius: var(--radius-m);
   padding: 12px 16px;
   font-size: 13.5px;
   max-width: 420px;
-  box-shadow: 0 12px 28px -12px rgba(7, 59, 76, 0.5);
+  box-shadow: var(--shadow-toast);
   display: flex;
   gap: 12px;
   align-items: flex-start;
 }
 .toast.error {
-  background: var(--raspberry-t);
+  background: var(--danger-bg);
+  color: var(--on-strong);
 }
 .toast button {
   background: transparent;
@@ -806,13 +816,11 @@ table.data td.actions {
 /* ---------- Menus ---------- */
 
 .menu {
-  background: #fff;
+  background: var(--menu-bg);
   border-radius: 12px;
   padding: 6px;
   min-width: 230px;
-  box-shadow:
-    0 16px 36px -12px rgba(7, 59, 76, 0.35),
-    0 0 0 1px rgba(7, 59, 76, 0.06);
+  box-shadow: var(--shadow-menu);
   z-index: 70;
 }
 .menu-label {
@@ -854,8 +862,8 @@ table.data td.actions {
   display: flex;
   align-items: center;
   gap: 32px;
-  background: var(--ink);
-  color: var(--mist);
+  background: var(--hero);
+  color: var(--hero-ink);
   border-radius: var(--radius-l);
   padding: 14px 20px;
   margin-bottom: 16px;
@@ -863,7 +871,7 @@ table.data td.actions {
 }
 .sumbar b {
   font: 600 18px var(--mono);
-  color: #fff;
+  color: var(--hero-strong);
   margin-left: 8px;
 }
 .sumbar .g b {
@@ -898,7 +906,7 @@ table.data td.actions {
   align-items: start;
 }
 .col {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--column-bg);
   border-radius: var(--radius-l);
   padding: 10px;
   display: flex;
@@ -907,7 +915,7 @@ table.data td.actions {
   min-height: 420px;
 }
 .col.closed {
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--column-closed-bg);
 }
 .col.over {
   box-shadow: inset 0 0 0 2px var(--cerulean);
@@ -981,17 +989,17 @@ table.data td.actions {
   touch-action: none;
 }
 .card.late {
-  background: var(--raspberry-tint);
+  background: var(--late-card);
 }
 .card.closed {
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--card-closed);
 }
 .card.dragging {
   opacity: 0.4;
 }
 .card.overlay {
   padding: 10px 12px;
-  box-shadow: 0 18px 36px -12px rgba(7, 59, 76, 0.45);
+  box-shadow: var(--shadow-drag);
   cursor: grabbing;
   transform: rotate(1.5deg);
 }
@@ -1081,7 +1089,7 @@ table.data td.actions {
   cursor: pointer;
 }
 .addr:hover {
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--add-hover);
   color: var(--ink);
 }
 .quick {
@@ -1090,7 +1098,7 @@ table.data td.actions {
   padding: 12px;
   box-shadow:
     0 0 0 2px var(--green),
-    0 12px 28px -12px rgba(7, 59, 76, 0.3);
+    var(--shadow-quick);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1143,8 +1151,8 @@ table.data td.actions {
   grid-column: span 7;
 }
 .hero {
-  background: var(--ink);
-  color: var(--mist);
+  background: var(--hero);
+  color: var(--hero-ink);
   border-radius: var(--radius-xl);
   padding: 24px;
   display: grid;
@@ -1153,11 +1161,11 @@ table.data td.actions {
 }
 .hero .k {
   font-size: 12.5px;
-  color: var(--mist);
+  color: var(--hero-ink);
 }
 .hero .big {
   font: 600 40px var(--mono);
-  color: #fff;
+  color: var(--hero-strong);
   letter-spacing: -0.04em;
   margin: 6px 0 18px;
 }
@@ -1174,7 +1182,7 @@ table.data td.actions {
   gap: 14px;
 }
 .hero .meta b {
-  color: #fff;
+  color: var(--hero-strong);
   font-family: var(--mono);
 }
 .hero .meta .late,
@@ -1189,7 +1197,7 @@ table.data td.actions {
 .blk {
   flex: 1;
   border-radius: var(--radius-l);
-  background: rgba(205, 216, 219, 0.08);
+  background: var(--hero-tile);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -1201,17 +1209,17 @@ table.data td.actions {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: #fff;
+  color: var(--hero-strong);
   font-size: 14px;
 }
 .blk .nm span {
   margin-left: auto;
   font: 500 12px var(--mono);
-  color: var(--mist);
+  color: var(--hero-ink);
 }
 .blk .v {
   font: 600 20px var(--mono);
-  color: #fff;
+  color: var(--hero-strong);
   margin-top: 14px;
   letter-spacing: -0.02em;
 }
@@ -1222,7 +1230,7 @@ table.data td.actions {
 .blk .e b {
   font-family: var(--mono);
   font-weight: 500;
-  color: var(--mist);
+  color: var(--hero-ink);
 }
 .blk .tower {
   margin-top: auto;
@@ -1416,12 +1424,10 @@ table.data td.actions {
   width: 360px;
   max-height: 420px;
   overflow-y: auto;
-  background: #fff;
+  background: var(--menu-bg);
   border-radius: 12px;
   padding: 8px;
-  box-shadow:
-    0 16px 36px -12px rgba(7, 59, 76, 0.35),
-    0 0 0 1px rgba(7, 59, 76, 0.06);
+  box-shadow: var(--shadow-menu);
   z-index: 40;
 }
 .search-group + .search-group {

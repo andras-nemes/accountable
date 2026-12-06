@@ -2,6 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Dark mode before anything draws, so it never flashes light first. Same key as src/lib/mode.ts.
+      try {
+        if (localStorage.getItem('accountable.mode') === 'dark') {
+          document.documentElement.setAttribute('data-mode', 'dark')
+        }
+      } catch {
+        // Storage is blocked: light mode
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="icon"

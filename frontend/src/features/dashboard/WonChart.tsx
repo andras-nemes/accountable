@@ -48,42 +48,42 @@ export function WonChart({ months, won }: { months: Dashboard['months']; won: Da
         <div className="chart-box" style={{ height: 236 }} data-testid="won-chart">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 20, right: 4, bottom: 0, left: -18 }} accessibilityLayer={false}>
-              <CartesianGrid stroke="#E3EAEC" vertical={false} />
+              <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis
                 dataKey="label"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
               />
               <YAxis
                 allowDecimals={false}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: '#4E6B75', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(17,138,178,.08)' }}
+                cursor={{ fill: 'var(--chart-cursor)' }}
                 labelFormatter={(_l, payload) => (payload?.[0]?.payload as { month?: string })?.month ?? ''}
                 formatter={(v) => [formatNumber(Number(v)), 'Deals won']}
                 contentStyle={{
                   borderRadius: 10,
                   border: 0,
-                  background: '#073B4C',
-                  color: '#fff',
+                  background: 'var(--tooltip-bg)',
+                  color: 'var(--tooltip-ink)',
                   fontFamily: 'JetBrains Mono',
                   fontSize: 12,
                 }}
-                itemStyle={{ color: '#fff' }}
-                labelStyle={{ color: '#CDD8DB' }}
+                itemStyle={{ color: 'var(--tooltip-ink)' }}
+                labelStyle={{ color: 'var(--tooltip-label)' }}
               />
               <Bar dataKey="count" radius={[5, 5, 2, 2]} isAnimationActive={false}>
                 {data.map((d) => (
-                  <Cell key={d.month} fill={d.current ? '#9DB0B6' : '#118AB2'} />
+                  <Cell key={d.month} fill={d.current ? 'var(--chart-bar-current)' : 'var(--chart-bar)'} />
                 ))}
                 <LabelList
                   dataKey="count"
                   position="top"
-                  style={{ fill: '#073B4C', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                  style={{ fill: 'var(--chart-label)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                 />
               </Bar>
             </BarChart>

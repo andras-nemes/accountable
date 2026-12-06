@@ -32,9 +32,8 @@ export function Funnel({ funnel }: { funnel: Dashboard['funnel'] }) {
                   <i
                     style={{
                       width: `${Math.max(s.share * 100, 14)}%`,
-                      // Small text on a bar: Cerulean uses its darker shade so white text meets 4.5:1.
-                      background: s.stage === 'negotiation' ? STAGE_COLORS[s.stage].text : STAGE_COLORS[s.stage].fill,
-                      color: STAGE_COLORS[s.stage].onFill,
+                      background: STAGE_COLORS[s.stage].bar,
+                      color: STAGE_COLORS[s.stage].onBar,
                     }}
                   >
                     {formatMoney(s.value)}
