@@ -179,7 +179,9 @@ svg.i.s {
 
 .page-header {
   display: flex;
-  align-items: center;
+  /* The buttons, the search and the menu line up with the top of the header, so a breadcrumb
+     above the title doesn't move them: they're in the same place on every page. */
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
@@ -204,10 +206,18 @@ svg.i.s {
   align-items: center;
   min-width: 0;
 }
-/* The search is on every page's header and gives way first when the header is busy. */
+/* The title gives way, not the search: the search keeps its width, so its placeholder fits. */
+.page-header > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px; /* level with the buttons when there's no breadcrumb */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .page-header .global-search {
-  flex: 0 1 320px;
-  min-width: 170px;
+  flex: none;
+  width: 320px;
 }
 .page-header .global-search .header-search {
   width: 100%;

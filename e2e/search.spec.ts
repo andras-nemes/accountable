@@ -1,5 +1,4 @@
 import { expect, freshData, test } from './fixtures'
-import { cardNames, column } from './pipelineHelpers'
 
 freshData()
 
@@ -30,18 +29,6 @@ test('the header search says when nothing matches, and Escape closes it', async 
   await expect(box).toBeFocused()
 })
 
-test('Find a deal narrows the board to matching cards', async ({ page }) => {
-  await page.goto('/pipeline')
-  await expect(page.locator('li.card').first()).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Find a deal' }).fill('pepper')
-  await expect.poll(() => cardNames(page, 'qualified')).toEqual(['Store rollout, phase 1'])
-  expect(await cardNames(page, 'negotiation')).toEqual(['Multi-site licence'])
-  expect(await cardNames(page, 'new')).toEqual([])
-  // The column figures still count the whole stage.
-  await expect(column(page, 'new').getByRole('heading')).toContainText('3')
-  await page.getByRole('searchbox', { name: 'Find a deal' }).fill('')
-  await expect(column(page, 'new').locator('li.card')).toHaveCount(3)
-})
 
 test('the header search is on every page, and finds each kind of record by part of a name in any case', async ({
   page,
@@ -51,12 +38,17 @@ test('the header search is on every page, and finds each kind of record by part 
     ['okaf', /^Dana Okafor/],
     ['Scann', /^Warehouse scanners/],
   ]
+  let place: { x: number; y: number; width: number } | null = null
   for (const path of ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/organizations/1']) {
     await page.goto(path)
     const box = page
       .locator('header.page-header')
       .getByRole('searchbox', { name: 'Search organizations, contacts and deals' })
     await expect(box).toBeVisible()
+    // In the same place on every page, record pages with a breadcrumb included.
+    const here = (await box.boundingBox())!
+    place ??= here
+    expect({ x: here.x, y: here.y, width: here.width }, path).toEqual({ x: place.x, y: place.y, width: place.width })
     for (const [text, name] of searches) {
       await box.fill(text)
       await expect(page.getByRole('region', { name: 'Search results' }).getByRole('link', { name })).toBeVisible()

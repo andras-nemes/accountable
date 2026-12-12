@@ -46,9 +46,9 @@ export function AppShell() {
 }
 
 /**
- * The page title, with the short date or a count beside it, then the search across
- * organizations, contacts and deals, the page's buttons, and last the menu under your initials:
- * the search and the menu are in the same place on every page.
+ * The page title, with the short date or a count beside it, then the page's buttons, then the
+ * search across organizations, contacts and deals, and last the menu under your initials. The
+ * search and the menu end the header, so they're in the same place on every page.
  */
 export function PageHeader({
   title,
@@ -71,8 +71,8 @@ export function PageHeader({
         </h1>
       </div>
       <div className="actions">
-        <GlobalSearch />
         {actions}
+        <GlobalSearch />
         <UserMenu />
       </div>
     </header>

@@ -70,14 +70,7 @@ const boardKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
  * The board: one column per stage. Cards can be dragged between columns and within one, and
  * stay exactly where they're dropped. The same moves work from the keyboard.
  */
-/** Does a deal match the "Find a deal" text? Name, organization or main contact, case ignored. */
-export function matchesFind(deal: Deal, find: string): boolean {
-  const text = find.trim().toLowerCase()
-  if (!text) return true
-  return [deal.name, deal.organization?.name, deal.contact?.name].some((v) => v?.toLowerCase().includes(text))
-}
-
-export function Board({ board, find = '' }: { board: Pipeline; find?: string }) {
+export function Board({ board }: { board: Pipeline }) {
   const today = localToday()
   const { move } = useMoveDeal()
   const [order, setOrder] = useState<Order | null>(null)
@@ -183,9 +176,7 @@ export function Board({ board, find = '' }: { board: Pipeline; find?: string }) 
           <Column
             key={column.stage}
             column={column}
-            deals={current[column.stage]
-              .map((id) => deals.get(id)!)
-              .filter((deal) => deal && (deal.id === activeId || matchesFind(deal, find)))}
+            deals={current[column.stage].map((id) => deals.get(id)!).filter(Boolean)}
             openValue={openValue}
             today={today}
             onMove={moveFromMenu}

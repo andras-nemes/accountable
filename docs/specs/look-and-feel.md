@@ -93,7 +93,7 @@ The layout follows mockup 3, the icon rail (`docs/mockups/mockup-3-rail.html` an
 **Frame:**
 
 - A white icon rail on the left (black in dark mode), with each section's icon and its full name underneath. The rail says "Organizations", not the mockup's "Orgs", so the accessible name matches the visible text. Nothing sits at its foot: the theme is in the user menu.
-- A page header on every page holding, from left to right: the page title and the short date (or a count), then the header search, the page's buttons, and last, at the right end, the round initials button that opens the user menu. The search and the initials button are in the same place on every page.
+- A page header on every page holding, from left to right: the page title and the short date (or a count), then the page's buttons, then the header search, 320px wide so its placeholder shows in full, and last, at the right end, the round initials button that opens the user menu. The search and the initials button end the header and line up with its top, so they're in the same place on every page, record pages with a breadcrumb included. A long title wraps rather than squeezing them. The pipeline has no search of its own.
 
 The dashboard's and the pipeline's own layouts, from the same mockup, are under Layout in `dashboard.md` and `pipeline.md`.
 

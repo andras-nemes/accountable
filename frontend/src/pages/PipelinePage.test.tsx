@@ -54,14 +54,11 @@ describe('PipelinePage', () => {
     expect(within(column('Lost')).getByRole('link', { name: 'Deals' })).toHaveAttribute('href', '/deals')
   })
 
-  it('finds deals by name, organization or contact', async () => {
+  it('has only the search across everything in its header, with no search of its own', async () => {
     setup()
     await screen.findByText('2 open deals')
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a deal' }), 'fleet')
-    expect(screen.getByText('1 deal matches')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Warehouse scanners' })).not.toBeInTheDocument()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a deal' }), 'zzz')
-    expect(screen.getByText('0 deals match')).toBeInTheDocument()
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1)
+    expect(screen.getByRole('searchbox', { name: 'Search organizations, contacts and deals' })).toBeInTheDocument()
   })
 
   it('opens a deal with Enter on its card', async () => {

@@ -5,7 +5,7 @@ import { DealForm } from '../components/DealForm'
 import { Icon } from '../components/Icon'
 import { RecordDialog } from '../components/RecordDialog'
 import { ErrorState, Skeleton } from '../components/States'
-import { Board, matchesFind } from '../features/pipeline/Board'
+import { Board } from '../features/pipeline/Board'
 import { formatMoney, formatNumber } from '../lib/format'
 import { OPEN_STAGES, STAGE_COLORS, STAGE_LABELS } from '../lib/stages'
 
@@ -13,10 +13,7 @@ export function PipelinePage() {
   const query = usePipeline()
   const save = useSaveRecord('deals')
   const [adding, setAdding] = useState(false)
-  const [find, setFind] = useState('')
   const board = query.data
-  const matches =
-    board && find.trim() ? board.columns.flatMap((c) => c.deals).filter((d) => matchesFind(d, find)).length : null
 
   return (
     <>
@@ -24,25 +21,10 @@ export function PipelinePage() {
         title="Pipeline"
         sub={board ? `${formatNumber(board.open.count)} open ${board.open.count === 1 ? 'deal' : 'deals'}` : undefined}
         actions={
-          <>
-            <div className="search-box header-search">
-              <Icon name="search" small />
-              <input
-                type="search"
-                aria-label="Find a deal"
-                placeholder="Find a deal"
-                value={find}
-                onChange={(e) => setFind(e.target.value)}
-              />
-            </div>
-            <span className="sr-only" aria-live="polite">
-              {matches === null ? '' : `${matches} ${matches === 1 ? 'deal matches' : 'deals match'}`}
-            </span>
-            <button type="button" className="btn header-primary" onClick={() => setAdding(true)}>
-              <Icon name="plus" small />
-              Add deal
-            </button>
-          </>
+          <button type="button" className="btn header-primary" onClick={() => setAdding(true)}>
+            <Icon name="plus" small />
+            Add deal
+          </button>
         }
       />
       {query.isError ? (
@@ -79,7 +61,7 @@ export function PipelinePage() {
               })}
             </div>
           </section>
-          <Board board={board} find={find} />
+          <Board board={board} />
         </>
       )}
       <RecordDialog open={adding} onOpenChange={setAdding} title="Add deal">

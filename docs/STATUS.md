@@ -169,9 +169,16 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
   3. Checking the tables, the sample rows, your row in `users` and row-level security through the read-only Supabase MCP server.
   4. Confirming that Supabase's "Display name" shows as your name. The backend reads `display_name`, then `full_name`, then `name` from the user's metadata.
 - **Known points for the product owner:**
-  - **The header search's placeholder is cut off** on a record page, where the header also holds three buttons: "Search organizations, con…". The box still works, and its label is complete for screen readers.
   - **"Can't reach Accountable" says "Start it with npm run dev"**, which doesn't fit the web. That wording came from the MVP.
   - **`GET /api/options/{kind}`**, for the pickers in forms, is still not in the spec's API list. That was already so before this change.
+- **Fixed after ui-check (Test stage, December 12, 2026).** ui-check checked every page signed in, in both modes, and found nothing broken. Three of its findings came from this change, and are fixed:
+  1. **Two search boxes on the pipeline.** The pipeline's own "Find a deal" box is gone, as the product owner chose, so the header search is the only one there. The spec never described it.
+  2. **The header search moved from page to page.** It now ends the header, beside the initials button, after the page's buttons, and the header's controls line up with its top. On every page, record pages included, it's in the same place: `search.spec.ts` checks that.
+  3. **Its placeholder was cut off.** It keeps its 320px now, and a long title wraps instead.
+
+  Two of its findings were there before this change, and are left for a change of their own:
+  - **A 15px sideways scroll** on pages tall enough to scroll, with a classic scroll bar. The body's `min-width: 1280px` (from the MVP) is wider than the 1265px the scroll bar leaves.
+  - **The funnel's Won bar** cuts off the last digit of "$280,000".
 - **Unit test speed.** The intent asks for every unit test to run in under a second on this computer.
   - **Backend:** every test does, the slowest at about 0.65 seconds, which includes making the template database.
   - **Frontend:** the slowest page tests take about 0.75 seconds alone. In a full parallel run they take 0.83 to 1.01 seconds, depending on what else the computer is doing. The tests that type now do so without a pause between keys (`userEvent.setup({ delay: null })`), which brought one down from 1.15 seconds.
@@ -179,9 +186,9 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 ## Tests
 
 - **Backend (pytest), 218 tests** in `backend/tests/`, one file per area as the plan lists. Every test signs in locally (`conftest.py`), and a guard fails any test that tries to reach another computer.
-- **Frontend (Vitest), 418 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Frontend (Vitest), 416 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 96 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
+- **End to end (Playwright with Chrome), 95 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
