@@ -157,10 +157,10 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 ## Sign-in, search and the user menu
 
 - **How it works.**
-  - **Backend.** `backend/accountable/auth.py` checks the token on every route but `/api/health`, `/api/settings` and, locally only, `/api/local-sign-in`. Supabase tokens are checked against the project's public signing keys, fetched once and cached, with their audience and issuer. Local tokens are signed with the key beside the database file.
+  - **Backend.** `backend/accountable/auth.py` checks the token on protected API routes before request-body validation. Supabase tokens are checked against the project's cached public signing-key list, with their audience and issuer. Local tokens are signed with the key beside the database file.
   - **Startup.** `config.py` decides local or Supabase from `ACCOUNTABLE_AUTH`, which only `scripts/dev.mjs` (through `scripts/localEnv.mjs`), `npm run seed`, the backend tests and the end-to-end fixtures set. Local sign-in refuses to start with `DATABASE_URL` set. Against Supabase, the app refuses to start without the three settings or without signing keys.
   - **Who added it.** `created_by` and `updated_by` on organizations, contacts, deals and activities, set in `repo/` from the person in the token. Names are joined from the `users` table, which `auth.remember` keeps up to date.
-  - **Migrations.** Alembic, in `backend/accountable/migrations/`, run by `db.migrate()` at startup and by the seed. `0001` is the tables as they were; `0002` adds people and, on Postgres, row-level security on every table.
+  - **Migrations.** Alembic migrations run at startup and when seeding. `0001` creates the original tables, `0002` adds people and enables Postgres row-level security, and `0003` backfills folded search values and adds the token issue time for Supabase profiles.
   - **Frontend.** `frontend/src/auth/`: `session.ts` (Supabase or local), `AuthProvider.tsx`, `RequireSignIn.tsx`, `SignInPage.tsx`. The API client sends the token and ends the session on a 401. `components/UserMenu.tsx` and `lib/theme.ts` are the menu and the theme. The header search and the menu are in `PageHeader`, so every page has them.
 - **New dependencies**, each with its case in the plan: `psycopg[binary]`, `alembic`, `PyJWT[crypto]` and `@supabase/supabase-js`. The Supabase client is loaded only when signing in with Supabase, in a chunk of its own, so `npm run dev` and the tests never load it.
 - **Decided in the build:**
@@ -190,11 +190,12 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
   1. A kept local session refused on the first request showed the password form, not the teammates, because the sign-in settings weren't kept yet. They're kept as soon as they load (`AuthProvider.test.tsx` checks it).
   2. `/docs`, `/redoc` and `/openapi.json` answered without a token. They're off, and `test_auth.py` checks they aren't served.
   3. When Supabase's signing keys couldn't be fetched, every request got a 401, which would have signed the whole team out. It's a 503 now, which the browser shows as "can't reach".
-  4. The spec said a person removed from Supabase is refused on the next request. Their token keeps working until it expires (an hour by default); the spec now says so, and how to shut someone out at once.
+  4. The spec said a person removed from Supabase is refused on the next request. Their token keeps working until it expires (an hour by default). The accounts spec also explains how revoking a signing key affects old tokens.
   5. Render's region was set but not committed: `render.yaml` says `frankfurt`, the nearest Render region to the Supabase project in eu-west-1 (Ireland), committed with these fixes.
   6. `npm start` listening on 127.0.0.1 only was in this file but not the spec. It's in `architecture.md` now.
 
   Also from the review: local sign-in now refuses to start on Render (which sets `RENDER`), so it can't run there even with `ACCOUNTABLE_AUTH` set by mistake.
+- **Independent review fixes.** The rules for signing-key revocation, session renewal and sign-out, newer identity claims, attribution when a link is removed, concurrent stage changes, first-seed retry, Unicode search, and long headings are now in the spec. The tests cover these paths locally with test credentials and a stubbed key endpoint. The live Supabase and Render checks above are still pending. [Independent review](INDEPENDENT_REVIEW.md)
 - **Unit test speed.** The intent asks for every unit test to run in under a second on this computer.
   - **Backend:** every test does, the slowest at about 0.65 seconds, which includes making the template database.
   - **Frontend:** the slowest page tests take about 0.75 seconds alone. In a full parallel run they take 0.83 to 1.01 seconds, depending on what else the computer is doing. The tests that type now do so without a pause between keys (`userEvent.setup({ delay: null })`), which brought one down from 1.15 seconds.
@@ -211,10 +212,10 @@ What went wrong on this change, and what changed so it doesn't again:
 
 ## Tests
 
-- **Backend (pytest), 223 tests** in `backend/tests/`, one file per area as the plan lists. Every test signs in locally (`conftest.py`), and a guard fails any test that tries to reach another computer.
-- **Frontend (Vitest), 417 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Backend (pytest), 235 tests** in `backend/tests/`, one file per area as the plan lists. Supabase authentication tests use a test key set, and a guard fails any test that tries to reach another computer.
+- **Frontend (Vitest), 423 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`). Currency examples default to US formatting, and the formatter tests still cover explicit locales.
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 95 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
+- **End to end (Playwright with Chrome), 98 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.

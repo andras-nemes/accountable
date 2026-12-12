@@ -10,7 +10,7 @@ test.use({ viewport: { width: 1280, height: 900 } })
 
 // Where the figures are: totals, column headers, cards and table cells
 const FIGURES =
-  '.hero .big, .hero .mid, .blk .v, .blk .e, .figs .v, .ch .v, .ch .n, .card .r1, .sumbar p, .hfun .t i, table.data td'
+  '.hero .big, .hero .mid, .blk .v, .blk .e, .figs .v, .ch .v, .ch .n, .card .r1, .sumbar p, .hfun .t i, table.data td, .page-header h1, .sign-in-panel'
 
 /** Runs in the page: each figure that is wider than its box, or has a part sticking out of it. */
 function overflowing(selector: string) {
@@ -39,8 +39,29 @@ async function expectEverythingFits(page: Page, path: string) {
 for (const mode of ['light', 'dark'] as const) {
   test(`every section fits a 1280px screen with the large data, in ${mode} mode`, async ({ page }) => {
     if (mode === 'dark') await startInDarkMode(page)
-    for (const path of ['/', '/pipeline', '/organizations', '/contacts', '/deals'])
+    for (const path of [
+      '/', '/pipeline', '/organizations', '/contacts', '/deals', '/organizations/1', '/contacts/1', '/deals/1',
+    ])
       await expectEverythingFits(page, path)
+  })
+
+  test.describe('signed out', () => {
+    test.use({ signedInAs: null })
+
+    test('the local and email sign-in screens fit at 1280px in ' + mode, async ({ page }) => {
+      if (mode === 'dark') await startInDarkMode(page)
+      await expectEverythingFits(page, '/')
+      await expect(page.getByRole('button', { name: /Priya Shah/ })).toBeVisible()
+
+      await page.route('**/api/settings', (route) =>
+        route.fulfill({
+          json: { auth: 'supabase', supabase_url: 'https://accountable.example', publishable_key: 'sb_publishable_test' },
+        }),
+      )
+      await expectEverythingFits(page, '/')
+      await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    })
   })
 }
 
@@ -51,19 +72,20 @@ test('long names, websites and emails wrap, so every column and button stays in 
     expect(response.ok(), `POST ${path}`).toBe(true)
     return (await response.json()) as { id: number }
   }
+  const maxName = long.repeat(5).slice(0, 200)
   const org = await post('/organizations', {
-    name: `${long} Ltd`,
+    name: maxName,
     website: `https://www.${long}.co.uk`,
     industry: 'Energy',
   })
   const contact = await post('/contacts', {
-    name: 'Bartholomew Wolfeschlegelsteinhausenbergerdorff',
+    name: maxName,
     email: `bartholomew.wolfeschlegelsteinhausenbergerdorff@${long}.co.uk`,
     organization_id: org.id,
     status: 'lead',
   })
-  await post(`/deals?today=${TODAY}`, {
-    name: `${long} rollout`,
+  const deal = await post(`/deals?today=${TODAY}`, {
+    name: maxName,
     organization_id: org.id,
     contact_id: contact.id,
     stage: 'new',
@@ -85,6 +107,16 @@ test('long names, websites and emails wrap, so every column and button stays in 
       return { table: table.getBoundingClientRect().right <= panel.right + 1, button: remove.right <= panel.right + 1 }
     })
     expect(fits, `${path}: the table and its Delete button inside the panel`).toEqual({ table: true, button: true })
+  }
+
+  for (const path of [`/organizations/${org.id}`, `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+    await page.goto(path)
+    const header = page.locator('.page-header')
+    await expect(header.getByRole('heading', { level: 1 })).toContainText(maxName)
+    const { sideways, found } = await page.evaluate(overflowing, '.page-header h1, .page-header .actions')
+    expect(sideways, path).toBeLessThanOrEqual(0)
+    expect(found, path).toEqual([])
+    await expect(header.getByRole('button', { name: 'Account: Priya Shah' })).toBeInViewport()
   }
 
   await page.goto('/pipeline')

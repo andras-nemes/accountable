@@ -66,7 +66,7 @@ export function PageHeader({
       <div>
         {before}
         <h1>
-          {title}
+          <span className="page-title">{title}</span>
           {sub !== undefined && <span className="sub">{sub}</span>}
         </h1>
       </div>

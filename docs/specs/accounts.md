@@ -7,10 +7,11 @@ A small team shares one Accountable. Everyone signs in, sees the same data and c
 ## People
 
 - People are added in Supabase's dashboard, with an email and a password. There's no sign-up page, and sign-ups are turned off in Supabase, so nobody can make their own account.
-- **A person's name** is the display name set on their user in Supabase's dashboard. Without one, it's the part of their email before the @, as it's written, such as `priya.shah`.
+- **A person's name** is the display name set on their user in Supabase's dashboard, read from the user's metadata as `display_name`, then `full_name`, then `name`. Without any of them, it's the part of their email before the @, as it's written, such as `priya.shah`.
 - **Initials** come from the name: the first letter of its first and last parts, in capitals, where parts are split at spaces, dots, hyphens and underscores. "Priya Shah" and `priya.shah` are both "PS". A name of one part gives one letter: `priya` is "P".
-- A name changed in Supabase shows everywhere once that person next uses Accountable.
-- Someone removed from Supabase can't sign in any more, but their name stays on the records they added or changed. A session they already have keeps working until its token expires (Supabase's default is an hour), because the backend checks each token itself rather than asking Supabase on every request. To shut someone out at once, also change the project's signing key in Supabase, which ends everyone's session.
+- A name changed in Supabase shows everywhere after Accountable receives a refreshed token with the new name. An older token cannot replace the newer name, even if it is still valid.
+- Someone removed from Supabase can't sign in any more, but their name stays on the records they added or changed. A session they already have keeps working until its token expires (Supabase's default is an hour), because the backend checks each token itself rather than asking Supabase on every request.
+- To cut off old tokens sooner, rotate the Supabase signing key and revoke the previous key. Accountable's key list expires after five minutes and is fetched again on the next key lookup. Supabase's endpoint can also return a cached list. To clear Accountable's cache sooner, restart the service after the Supabase JWKS endpoint stops listing the revoked key. Tokens signed with the replacement key can still work.
 
 ## Signing in
 
@@ -18,15 +19,15 @@ A small team shares one Accountable. Everyone signs in, sees the same data and c
 - The sign-in screen asks for an email and a password, with a "Sign in" button. Its look is in `look-and-feel.md`.
 - A wrong email or password shows "That email and password don't match." under the form, without saying which one was wrong. The password field is cleared and the email is kept.
 - Signing in goes to the address that was asked for, or to the dashboard.
-- **Staying signed in:** a reload, a new tab or reopening the browser keeps you signed in until you sign out. Supabase renews the session on its own while you use the app.
+- **Staying signed in:** a reload, a new tab or reopening the browser keeps you signed in until you sign out. Supabase renews the session on its own while you use the app. A temporary renewal failure shows a retryable connection error and keeps the session available for retry.
 - **When a session ends anyway**, such as when a removed person's last token expires, the next request is refused, and the sign-in screen shows with "Your session has ended. Sign in again." Signing in goes back to the same page.
-- **Signing out** is in the user menu. It ends the session, clears every cached record from the browser, and shows the sign-in screen.
-- **The token:** the browser holds only the publishable key, and sends the person's session token with every API request. The backend checks the token on every request and takes the person (their id, email and name) from it, never from anything else in the request.
+- **Signing out** in the user menu ends the session, clears in-memory CRM data in every open tab sharing the session, and shows the sign-in screen.
+- **The token:** the browser holds only the publishable key and sends the person's session token with every protected API request. The backend checks the token before reading the request body and takes the person's identity from verified token claims.
 
 ## Who added it and who last changed it
 
 - Every organization, contact, deal and activity records who added it and who last changed it, with when, as Accountable keeps its created and updated times.
-- **A change** is any save to the record: editing it, moving a deal on the pipeline (between or within columns), marking a follow-up done, or a change made by a rule. When a won deal makes its main contact a customer, the contact was last changed by the person who won the deal.
+- **A change** is any save to the record: editing it, moving a deal on the pipeline (between or within columns), marking a follow-up done, or a change made by a rule. When a won deal makes its main contact a customer, the contact was last changed by the person who won the deal. When deleting an organization or contact removes a link from a surviving record, the person who deleted it is the surviving record's last editor.
 - Stage changes don't record who made them. A deal's last change does.
 - Where it shows is in `tables-and-pages.md`: on each record page, and on each activity in a timeline.
 

@@ -101,6 +101,18 @@ describe('signing in and out', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('')
   })
 
+  it('signs out here too when another tab signs out, clearing every cached record', async () => {
+    localStorage.setItem(LOCAL_TOKEN_KEY, 'kept-token')
+    mockFetch({ '/api/settings': SETTINGS, '/api/me': PRIYA })
+    const client = open()
+    await screen.findByText('Signed in as Priya Shah')
+    // Another tab signs out: it removes the token, and this tab hears about it.
+    localStorage.removeItem(LOCAL_TOKEN_KEY)
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_TOKEN_KEY, oldValue: 'kept-token', newValue: null }))
+    expect(await screen.findByText('Sign in as')).toBeInTheDocument()
+    expect(client.getQueryCache().getAll()).toHaveLength(0)
+  })
+
   it("says when Accountable can't be reached, with Try again", async () => {
     vi.stubGlobal(
       'fetch',

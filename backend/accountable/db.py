@@ -26,6 +26,7 @@ from sqlalchemy import (
     create_engine,
     event,
     inspect,
+    select,
 )
 
 from accountable.config import database_url, db_path
@@ -53,12 +54,28 @@ def _people() -> list[Column]:
     ]
 
 
+def _search_default(field: str):
+    def normalized(context):
+        value = context.get_current_parameters().get(field)
+        return value.casefold() if value is not None else None
+
+    return normalized
+
+
+def _search_columns(*fields: str) -> list[Column]:
+    return [
+        Column(f"search_{field}", Text, default=_search_default(field), info={"search_field": field})
+        for field in fields
+    ]
+
+
 users = Table(
     "users",
     metadata,
     Column("id", String(64), primary_key=True),  # Supabase's user id, or a made-up teammate's
     Column("email", String(320), nullable=False),
     Column("name", String(200), nullable=False),
+    Column("identity_issued_at", BigInteger),
     *_timestamps(),
 )
 
@@ -71,6 +88,7 @@ organizations = Table(
     Column("website", String(2000)),
     Column("industry", String(100)),
     Column("notes", Text),
+    *_search_columns("name", "website", "industry"),
     *_timestamps(),
     *_people(),
     Index("ix_organizations_name", "name"),
@@ -86,6 +104,7 @@ contacts = Table(
     Column("job_title", String(100)),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
     Column("status", String(20), nullable=False, default="lead"),
+    *_search_columns("name", "email", "job_title"),
     *_timestamps(),
     *_people(),
     CheckConstraint("status IN ('lead', 'qualified', 'customer')", name="ck_contacts_status"),
@@ -107,6 +126,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date),
     Column("position", BigInteger, nullable=False, default=0),
+    *_search_columns("name"),
     *_timestamps(),
     *_people(),
     CheckConstraint(
@@ -157,8 +177,7 @@ stage_changes = Table(
 
 
 def _sqlite_lower(value):
-    """SQLite's own lower() changes only A to Z. Python's changes every letter, as Postgres does,
-    so search ignores case the same way on both."""
+    """SQLite's own lower() changes only A to Z. Use Unicode lowercase for text sorting."""
     return value.lower() if isinstance(value, str) else value
 
 
@@ -241,21 +260,33 @@ def migrate(engine: Engine) -> bool:
     no migration history, is marked as at the baseline first."""
     from alembic import command
 
-    tables = set(inspect(engine).get_table_names())
-    is_new = not tables
     with engine.connect() as conn:
-        if is_sqlite(engine):
+        sqlite = is_sqlite(engine)
+        if sqlite:
             # SQLite changes a table by copying it. With foreign keys on, dropping the old copy
             # would empty the columns that point at it, so they're off while migrating.
             conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
-        config = _alembic_config(conn)
-        if "organizations" in tables and "alembic_version" not in tables:
-            command.stamp(config, BASELINE)
-        command.upgrade(config, "head")
-        conn.commit()
-        if is_sqlite(engine):
-            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
-    return is_new
+        try:
+            if sqlite:
+                # Include SQLite DDL in the transaction, so an interrupted migration can retry.
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+            tables = set(inspect(conn).get_table_names())
+            config = _alembic_config(conn)
+            legacy = sqlite and "organizations" in tables and "alembic_version" not in tables
+            if legacy:
+                command.stamp(config, BASELINE)
+            command.upgrade(config, "head")
+            if legacy and conn.scalar(select(users.c.id).limit(1)) is None:
+                # An existing local database can have no records by choice. Mark it initialized.
+                from accountable.seed.teammates import add_teammates
+
+                add_teammates(conn)
+            conn.commit()
+        finally:
+            if sqlite:
+                conn.rollback()
+                conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+    return not tables
 
 
 def drop_everything(engine: Engine) -> None:

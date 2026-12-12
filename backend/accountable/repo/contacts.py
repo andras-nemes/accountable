@@ -6,7 +6,17 @@ from sqlalchemy import Connection, Engine, case, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import added, get_row, insert_row, join_people, people_columns, ref, shape_people
+from accountable.repo.common import (
+    added,
+    get_row,
+    insert_row,
+    join_people,
+    people_columns,
+    record_columns,
+    ref,
+    search_updates,
+    shape_people,
+)
 from accountable.schemas import ContactIn, ContactPatch, FieldErrors, to_json
 from accountable.stages import is_late
 
@@ -23,7 +33,7 @@ def check_organization(conn: Connection, organization_id: int | None) -> None:
 
 def _base_query():
     return select(
-        *contacts.c,
+        *record_columns(contacts),
         *people_columns(),
         organizations.c.name.label("organization_name"),
     ).select_from(
@@ -52,7 +62,7 @@ def list_contacts(engine: Engine, params: ListParams, status: str | None = None)
         "phone": text(contacts.c.phone),
         "status": plain(status_order),
     }
-    search = [contacts.c.name, contacts.c.email, contacts.c.job_title, organizations.c.name]
+    search = [contacts.c.search_name, contacts.c.search_email, contacts.c.search_job_title, organizations.c.search_name]
     with engine.connect() as conn:
         rows, total = run_list(
             conn,
@@ -99,5 +109,9 @@ def update_contact(engine: Engine, contact_id: int, patch: ContactPatch, by: str
         if "organization_id" in values:
             check_organization(conn, values["organization_id"])
         if values:
-            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_by=by))
+            conn.execute(
+                update(contacts)
+                .where(contacts.c.id == contact_id)
+                .values(**values, **search_updates(contacts, values), updated_by=by)
+            )
         return _get(conn, contact_id)

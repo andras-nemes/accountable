@@ -10,8 +10,16 @@ added_by = users.alias("added_by")
 changed_by = users.alias("changed_by")
 
 
-def get_row(conn: Connection, table: Table, record_id: int, message: str | None = None):
-    row = conn.execute(select(table).where(table.c.id == record_id)).mappings().first()
+def get_row(conn: Connection, table: Table, record_id: int, message: str | None = None, *, lock: bool = False):
+    """The row, or NotFound. With `lock`, the row is locked until the transaction ends (Postgres's
+    FOR UPDATE), so two saves can't both act on what they read before the other wrote."""
+    query = select(table).where(table.c.id == record_id)
+    if lock:
+        query = query.with_for_update()
+        if conn.dialect.name == "sqlite":
+            # SQLite has no row locks. Begin writing before the read to serialize competing saves.
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+    row = conn.execute(query).mappings().first()
     if row is None:
         raise NotFound(message) if message else NotFound()
     return row
@@ -20,6 +28,20 @@ def get_row(conn: Connection, table: Table, record_id: int, message: str | None 
 def insert_row(conn: Connection, table: Table, **values) -> int:
     """Adds a row and returns its new id."""
     return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
+
+
+def record_columns(table: Table) -> list:
+    """The record columns returned by the API, excluding the copies used for search."""
+    return [column for column in table.c if "search_field" not in column.info]
+
+
+def search_updates(table: Table, values: dict) -> dict:
+    """Updates only the search copies of fields included in a patch."""
+    return {
+        f"search_{field}": value.casefold() if value is not None else None
+        for field, value in values.items()
+        if f"search_{field}" in table.c
+    }
 
 
 def count(conn: Connection, table: Table, *where) -> int:

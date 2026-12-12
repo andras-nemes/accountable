@@ -150,3 +150,14 @@ def test_the_seed_never_resets_supabase(engine, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://someone@db.example.com:5432/postgres")
     with pytest.raises(SystemExit, match="only resets the local database file"):
         reset(TODAY)
+
+
+def test_a_first_load_that_failed_is_tried_again_on_the_next_start(test_db):
+    """The tables were made, but the sample data never arrived: no one is in users yet."""
+    from accountable.db import dispose_engine, get_engine, migrate
+    from accountable.main import app
+
+    migrate(get_engine(test_db))
+    with TestClient(app, headers=bearer()) as client:
+        assert client.get("/api/organizations").json()["total"] >= 10
+    dispose_engine(test_db)

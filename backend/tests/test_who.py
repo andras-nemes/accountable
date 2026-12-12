@@ -129,3 +129,28 @@ def test_every_list_page_and_timeline_carries_the_names(client):
     board = client.get(f"/api/pipeline?today={TODAY}").json()
     cards = [card for column in board["columns"] for card in column["deals"]]
     assert cards and all(card["created_by"] == PRIYA for card in cards)
+
+
+def test_deleting_a_record_counts_as_a_change_to_the_records_that_lose_their_link(client):
+    org = client.post("/api/organizations", json={"name": "Halden Foods"}).json()
+    contact = client.post("/api/contacts", json={"name": "Lena Ortiz", "organization_id": org["id"]}).json()
+    deal = client.post(
+        f"/api/deals?today={TODAY}",
+        json={
+            "name": "Cold store",
+            "stage": "new",
+            "value": 9000,
+            "organization_id": org["id"],
+            "contact_id": contact["id"],
+        },
+    ).json()
+
+    client.delete(f"/api/organizations/{org['id']}", headers=as_tom())
+    for path in (f"/api/contacts/{contact['id']}?today={TODAY}", f"/api/deals/{deal['id']}?today={TODAY}"):
+        record = client.get(path).json()
+        assert record["organization"] is None and record["updated_by"] == TOM, path
+
+    client.patch(f"/api/deals/{deal['id']}?today={TODAY}", json={"value": 9100})  # Priya, last
+    client.delete(f"/api/contacts/{contact['id']}", headers=as_tom())
+    record = client.get(f"/api/deals/{deal['id']}?today={TODAY}").json()
+    assert record["contact"] is None and record["updated_by"] == TOM

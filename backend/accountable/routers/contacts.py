@@ -29,8 +29,8 @@ def update_contact(db: Db, contact_id: int, patch: ContactPatch, me: Me):
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(db: Db, contact_id: int):
-    deletes.delete_contact(db, contact_id)
+def delete_contact(db: Db, contact_id: int, me: Me):
+    deletes.delete_contact(db, contact_id, me.id)
 
 
 @router.get("/{contact_id}/delete-impact")

@@ -41,8 +41,8 @@ def search_clause(columns: Sequence[ColumnElement], q: str) -> ColumnElement | N
     q = q.strip()
     if not q:
         return None
-    pattern = f"%{_escape_like(q.lower())}%"
-    return or_(*[func.lower(column).like(pattern, escape="\\") for column in columns])
+    pattern = f"%{_escape_like(q.casefold())}%"
+    return or_(*[column.like(pattern, escape="\\") for column in columns])
 
 
 def order_clause(sortables: dict[str, Sortable], sort: str, order: str) -> list[ColumnElement]:

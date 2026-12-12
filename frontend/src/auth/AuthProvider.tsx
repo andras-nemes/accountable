@@ -23,39 +23,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [state, setState] = useState<State>(CHECKING)
   const [attempt, setAttempt] = useState(0)
-  const session = useRef<Session | null>(null)
+  const session = useRef<{ adapter: Session; settings: SignInSettings } | null>(null)
+  const closing = useRef<Promise<void> | null>(null)
+  const revision = useRef(0)
 
   const end = useCallback(
     (message: string | null) => {
+      revision.current += 1
       queryClient.clear()
-      setState((current) => ({ ...current, status: 'signedOut', person: null, endedMessage: message }))
+      setState((current) => ({
+        ...current,
+        settings: session.current?.settings ?? current.settings,
+        status: 'signedOut',
+        person: null,
+        endedMessage: message,
+      }))
     },
     [queryClient],
   )
 
+  const close = useCallback(
+    (message: string | null) => {
+      if (closing.current) return closing.current
+      end(message)
+      const adapter = session.current?.adapter
+      closing.current = Promise.resolve()
+        .then(() => adapter?.signOut())
+        .catch(() => {
+          // The account view is already closed and the SDK handles local credential removal.
+        })
+        .finally(() => {
+          closing.current = null
+        })
+      return closing.current
+    },
+    [end],
+  )
+
   useEffect(() => {
     let cancelled = false
+    let stopListening = () => {}
     async function start() {
+      const checking = revision.current
+      const current = () => !cancelled && checking === revision.current
       try {
-        const settings = await api<SignInSettings>('/settings')
-        // Kept straight away, so a session refused on the next request still shows the right
-        // sign-in screen (the teammates when signing in locally).
-        if (!cancelled) setState((current) => ({ ...current, settings }))
-        const chosen = await sessionFor(settings)
-        session.current = chosen
+        const existing = session.current
+        const settings = existing?.settings ?? (await api<SignInSettings>('/settings', { public: true }))
+        if (cancelled) return
+        const chosen = existing?.adapter ?? (await sessionFor(settings))
+        if (cancelled) return
+        session.current = { adapter: chosen, settings }
+        stopListening = chosen.onSignedOut(() => {
+          if (!cancelled && !closing.current) end(SESSION_ENDED)
+        })
         connectSession(
           () => chosen.getToken(),
-          () => {
-            void chosen.signOut()
-            end(SESSION_ENDED)
-          },
+          () => void close(SESSION_ENDED),
         )
         const token = await chosen.getToken()
         const person = token ? await api<Person>('/me') : null
-        if (cancelled) return
+        if (!current()) return
         setState({ status: person ? 'signedIn' : 'signedOut', person, settings, endedMessage: null, error: null })
       } catch (error) {
-        if (cancelled) return
+        if (!current()) return
         if (error instanceof ApiError && error.status === 401) return // already ended, with its message
         setState({ ...CHECKING, status: 'offline', error })
       }
@@ -63,20 +93,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void start()
     return () => {
       cancelled = true
+      stopListening()
     }
-  }, [attempt, end])
+  }, [attempt, close, end])
 
   const signIn = useCallback(async (credentials: Credentials) => {
-    if (!session.current) return
-    await session.current.signIn(credentials)
+    const adapter = session.current?.adapter
+    if (!adapter) return
+    await closing.current
+    const signingIn = revision.current
+    await adapter.signIn(credentials)
     const person = await api<Person>('/me')
+    if (signingIn !== revision.current) return
     setState((current) => ({ ...current, status: 'signedIn', person, endedMessage: null }))
   }, [])
 
-  const signOut = useCallback(async () => {
-    await session.current?.signOut()
-    end(null)
-  }, [end])
+  const signOut = useCallback(() => close(null), [close])
 
   const retry = useCallback(() => {
     setState(CHECKING)

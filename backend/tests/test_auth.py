@@ -2,13 +2,19 @@
 person always taken from the token. Supabase's tokens are checked against a fixed test key set,
 with no network."""
 
+import json
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
+from types import SimpleNamespace
 
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
+from jwt.algorithms import ECAlgorithm
 from sqlalchemy import select
 
 from accountable import auth
@@ -126,6 +132,7 @@ def supabase_token(key=SIGNING_KEY, **changes) -> str:
         "aud": "authenticated",
         "iss": f"{SUPABASE}/auth/v1",
         "exp": now + timedelta(hours=1),
+        "iat": now,
         **changes,
     }
     return jwt.encode(claims, key, algorithm="ES256")
@@ -213,7 +220,8 @@ def stored(engine, person_id):
 
 
 def test_users_follows_a_renamed_person_and_isnt_written_otherwise(supabase_app, engine):
-    headers = {"Authorization": f"Bearer {supabase_token()}"}
+    old = supabase_token(iat=datetime.now(UTC) - timedelta(minutes=10))
+    headers = {"Authorization": f"Bearer {old}"}
     supabase_app.get("/api/me", headers=headers)
     first = stored(engine, "6f1c2d4e-0000-4000-8000-000000000001")
     assert first["name"] == "Sam Rivera"
@@ -225,3 +233,64 @@ def test_users_follows_a_renamed_person_and_isnt_written_otherwise(supabase_app,
     renamed = supabase_token(user_metadata={"display_name": "Sam Rivera-Lund"})
     supabase_app.get("/api/me", headers={"Authorization": f"Bearer {renamed}"})
     assert stored(engine, "6f1c2d4e-0000-4000-8000-000000000001")["name"] == "Sam Rivera-Lund"
+
+
+def test_a_signed_out_request_is_refused_before_its_body_is_read(anonymous_client):
+    """Malformed JSON would be a 422, but signed out it never gets that far."""
+    for method, path in (("POST", "/api/organizations"), ("PATCH", "/api/deals/1"), ("POST", "/api/deals/1/move")):
+        response = anonymous_client.request(
+            method, path, content=b"{not json", headers={"Content-Type": "application/json"}
+        )
+        assert refused(response), (method, path)
+
+
+def test_two_first_requests_from_a_new_person_dont_clash(engine, monkeypatch):
+    person = auth.Person(id="new-person", email="new@halden.example", name="New Person", issued_at=1)
+    ready = threading.Barrier(2)
+    write_user = auth._write_user
+
+    def write_together(*args):
+        ready.wait(timeout=2)
+        write_user(*args)
+
+    monkeypatch.setattr(auth, "_write_user", write_together)
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(auth.remember, [person, person])) == [person, person]
+    assert stored(engine, "new-person")["name"] == "New Person"
+
+
+def test_a_session_older_than_a_rename_doesnt_put_the_old_name_back(supabase_app, engine):
+    person_id = "6f1c2d4e-0000-4000-8000-000000000001"
+    now = datetime.now(UTC)
+    old_session = supabase_token(iat=now - timedelta(minutes=30))
+    first_rename = supabase_token(iat=now - timedelta(minutes=20), user_metadata={"display_name": "Sam Rivera-Lund"})
+    second_rename = supabase_token(iat=now - timedelta(minutes=10), user_metadata={"display_name": "Sam Lund"})
+    for token in [first_rename, old_session, second_rename]:
+        response = supabase_app.get("/api/me", headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 200
+    assert stored(engine, person_id)["name"] == "Sam Lund"
+    response = supabase_app.get("/api/me", headers={"Authorization": f"Bearer {first_rename}"})
+    assert response.json()["name"] == "Sam Lund"
+    assert stored(engine, person_id)["name"] == "Sam Lund"
+
+
+def test_a_revoked_signing_key_stops_working_when_the_key_list_expires(monkeypatch):
+    elapsed = 0.0
+    clock = SimpleNamespace(monotonic=lambda: elapsed)
+    for module in ("jwt.api_jwk", "jwt.jwk_set_cache", "jwt.jwks_client"):
+        monkeypatch.setattr(f"{module}.time", clock)
+    original = ECAlgorithm.to_jwk(SIGNING_KEY.public_key(), as_dict=True)
+    replacement = ECAlgorithm.to_jwk(OTHER_KEY.public_key(), as_dict=True)
+    key_list = {"keys": [{**original, "kid": "original"}]}
+
+    def public_key_list(*_handlers):
+        return SimpleNamespace(open=lambda *_args, **_kwargs: BytesIO(json.dumps(key_list).encode()))
+
+    monkeypatch.setattr("jwt.jwks_client.urllib.request.build_opener", public_key_list)
+    keys = auth.SupabaseKeys(SUPABASE)
+    assert keys.client.get_signing_key("original").key_id == "original"
+    key_list["keys"] = [{**replacement, "kid": "replacement"}]
+    elapsed = 301.0
+    with pytest.raises(jwt.PyJWKClientError):
+        keys.client.get_signing_key("original")
+    assert keys.client.get_signing_key("replacement").key_id == "replacement"

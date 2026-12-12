@@ -33,7 +33,7 @@ export function buildPath(path: string, query?: Query): string {
   return `/api${path}${text ? `?${text}` : ''}`
 }
 
-type RequestOptions = { method?: string; body?: unknown; query?: Query; signal?: AbortSignal }
+type RequestOptions = { method?: string; body?: unknown; query?: Query; signal?: AbortSignal; public?: boolean }
 
 type TokenSource = () => Promise<string | null>
 let currentToken: TokenSource = async () => null
@@ -45,16 +45,22 @@ export function connectSession(getToken: TokenSource, onRefused: () => void) {
   sessionEnded = onRefused
 }
 
-async function headersFor(hasBody: boolean): Promise<Record<string, string>> {
+async function headersFor(hasBody: boolean, getToken: TokenSource): Promise<Record<string, string>> {
   const headers: Record<string, string> = hasBody ? { 'Content-Type': 'application/json' } : {}
-  const token = await currentToken()
+  const token = await getToken()
   if (token) headers.Authorization = `Bearer ${token}`
   return headers
 }
 
-async function send(path: string, options: RequestOptions): Promise<Response> {
+async function send(path: string, options: RequestOptions, getToken: TokenSource): Promise<Response> {
   const hasBody = options.body !== undefined
-  const headers = await headersFor(hasBody)
+  let headers: Record<string, string>
+  try {
+    headers = await headersFor(hasBody, getToken)
+  } catch {
+    // The session couldn't be read: say so, rather than ask without a token and be signed out.
+    throw new ApiError(0, OFFLINE_MESSAGE)
+  }
   try {
     return await fetch(buildPath(path, options.query), {
       method: options.method ?? 'GET',
@@ -86,10 +92,11 @@ function failure(status: number, body: unknown): ApiError {
 }
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const response = await send(path, options)
+  const onRefused = sessionEnded
+  const response = await send(path, options, options.public ? async () => null : currentToken)
   if (response.status === 204) return undefined as T
   const body = await readBody(response)
-  if (response.status === 401) sessionEnded()
+  if (response.status === 401 && !options.public && onRefused === sessionEnded) onRefused()
   if (!response.ok) throw failure(response.status, body)
   return body as T
 }

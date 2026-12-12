@@ -6,7 +6,16 @@ from sqlalchemy import Connection, Engine, func, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import added, get_row, insert_row, join_people, people_columns, shape_people
+from accountable.repo.common import (
+    added,
+    get_row,
+    insert_row,
+    join_people,
+    people_columns,
+    record_columns,
+    search_updates,
+    shape_people,
+)
 from accountable.schemas import OrganizationIn, OrganizationPatch, to_json
 from accountable.stages import OPEN_STAGES, is_late
 
@@ -25,7 +34,7 @@ def _list_query():
     open_n = func.coalesce(open_deals.c.n, 0)
     open_v = func.coalesce(open_deals.c.v, 0)
     query = select(
-        *organizations.c,
+        *record_columns(organizations),
         *people_columns(),
         contacts_n.label("contacts"),
         open_n.label("open_deals"),
@@ -46,7 +55,7 @@ def _list_query():
         "open_deals": plain(open_n),
         "open_value": plain(open_v),
     }
-    search = [organizations.c.name, organizations.c.industry, organizations.c.website]
+    search = [organizations.c.search_name, organizations.c.search_industry, organizations.c.search_website]
     return query, sortables, search
 
 
@@ -67,7 +76,9 @@ def list_organizations(engine: Engine, params: ListParams) -> dict:
 
 
 def _get(conn: Connection, organization_id: int) -> dict:
-    query = select(*organizations.c, *people_columns()).select_from(join_people(organizations, organizations))
+    query = select(*record_columns(organizations), *people_columns()).select_from(
+        join_people(organizations, organizations)
+    )
     row = conn.execute(query.where(organizations.c.id == organization_id)).mappings().first()
     if row is None:
         get_row(conn, organizations, organization_id)  # raises NotFound
@@ -106,6 +117,8 @@ def update_organization(engine: Engine, organization_id: int, patch: Organizatio
         get_row(conn, organizations, organization_id)
         if values:
             conn.execute(
-                update(organizations).where(organizations.c.id == organization_id).values(**values, updated_by=by)
+                update(organizations)
+                .where(organizations.c.id == organization_id)
+                .values(**values, **search_updates(organizations, values), updated_by=by)
             )
         return _get(conn, organization_id)

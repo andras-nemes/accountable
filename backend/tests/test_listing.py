@@ -180,8 +180,6 @@ def test_unknown_sort_column_is_refused(data):
 
 @pytest.mark.parametrize("q", ["émile", "ÉMILE", "Émi", "acme", "ACME", "Acm"])
 def test_search_ignores_case_for_accented_letters_too(client, q):
-    """SQLite's own lower() changes only A to Z; the engine's replacement changes every letter,
-    as Postgres's does, so the two search the same way."""
     client.post("/api/organizations", json={"name": "Émile Ateliers"})
     client.post("/api/organizations", json={"name": "Acme Ltd"})
     contact = client.post("/api/contacts", json={"name": "Émile Durand"}).json()
@@ -196,3 +194,22 @@ def test_search_ignores_case_for_accented_letters_too(client, q):
     if expected.startswith("Émile"):
         assert client.get("/api/contacts", params={"q": q}).json()["total"] == 1
         assert client.get("/api/deals", params={"q": q, "today": TODAY}).json()["total"] == 1
+
+
+@pytest.mark.parametrize("q", ["ΟΣ", "ος", "οσκ", "ΟΣΚΑΡ"])
+def test_search_treats_greek_final_sigma_as_sigma(client, q):
+    client.post("/api/organizations", json={"name": "ΟΣΚΑΡ Logistics"})
+    assert [o["name"] for o in client.get("/api/organizations", params={"q": q}).json()["items"]] == ["ΟΣΚΑΡ Logistics"]
+
+
+def test_search_updates_linked_names_and_clears_an_optional_field(client):
+    org = client.post("/api/organizations", json={"name": "Straße", "industry": "Logistics"}).json()
+    contact = client.post("/api/contacts", json={"name": "Óscar", "organization_id": org["id"]}).json()
+    deal = client.post(
+        f"/api/deals?today={TODAY}", json={"name": "Refit", "value": 500, "stage": "new", "contact_id": contact["id"]}
+    ).json()
+    assert names(client.get("/api/contacts", params={"q": "STRASSE"})) == ["Óscar"]
+    assert client.patch(f"/api/contacts/{contact['id']}", json={"name": "ΟΣΚΑΡ"}).is_success
+    assert client.patch(f"/api/organizations/{org['id']}", json={"industry": None}).is_success
+    assert names(client.get("/api/organizations", params={"q": "LOGISTICS"})) == []
+    assert names(client.get("/api/deals", params={"q": "ος", "today": TODAY})) == [deal["name"]]

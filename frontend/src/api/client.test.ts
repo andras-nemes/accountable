@@ -43,6 +43,17 @@ describe('the API client', () => {
     expect(refused).toHaveBeenCalledOnce()
   })
 
+  it("asks nothing when the session can't be read, and doesn't end it", async () => {
+    const fetchMock = answer(200, { ok: true })
+    const refused = vi.fn()
+    connectSession(async () => {
+      throw new Error('Renewing the session failed')
+    }, refused)
+    await expect(api('/dashboard')).rejects.toMatchObject({ status: 0, offline: true })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(refused).not.toHaveBeenCalled()
+  })
+
   it("doesn't end the session for other errors", async () => {
     answer(404, { message: 'Not found', fields: {} })
     const refused = vi.fn()

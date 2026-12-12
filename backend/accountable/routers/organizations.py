@@ -29,8 +29,8 @@ def update_organization(db: Db, organization_id: int, patch: OrganizationPatch, 
 
 
 @router.delete("/{organization_id}", status_code=204)
-def delete_organization(db: Db, organization_id: int):
-    deletes.delete_organization(db, organization_id)
+def delete_organization(db: Db, organization_id: int, me: Me):
+    deletes.delete_organization(db, organization_id, me.id)
 
 
 @router.get("/{organization_id}/delete-impact")

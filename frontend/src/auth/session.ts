@@ -16,14 +16,20 @@ export type Credentials = { email: string; password: string } | { teammateId: st
 /** A sign-in the person can fix by typing again, such as a wrong password. */
 export class SignInRefused extends Error {}
 
+/** The session couldn't be read just now, such as when renewing it failed on a bad connection.
+ * It may still be good, so it isn't treated as signed out. */
+export class SessionUnavailable extends Error {}
+
 export const WRONG_PASSWORD = "That email and password don't match."
 export const LOCAL_TOKEN_KEY = 'accountable.localToken'
 
 export interface Session {
-  /** The current token, or null when signed out. */
+  /** The current token, or null when signed out. Throws SessionUnavailable when it can't tell. */
   getToken(): Promise<string | null>
   signIn(credentials: Credentials): Promise<void>
   signOut(): Promise<void>
+  /** Calls back when the underlying session ends. Returns a function that stops listening. */
+  onSignedOut(listener: () => void): () => void
 }
 
 function readLocalToken(): string | null {
@@ -44,11 +50,20 @@ export function localSession(): Session {
       const { token } = await api<{ token: string }>('/local-sign-in', {
         method: 'POST',
         body: { user_id: credentials.teammateId },
+        public: true,
       })
       localStorage.setItem(LOCAL_TOKEN_KEY, token)
     },
     async signOut() {
       localStorage.removeItem(LOCAL_TOKEN_KEY)
+    },
+    onSignedOut(listener) {
+      // Another tab's change to local storage fires this event here.
+      const onStorage = (event: StorageEvent) => {
+        if ((event.key === LOCAL_TOKEN_KEY || event.key === null) && !readLocalToken()) listener()
+      }
+      window.addEventListener('storage', onStorage)
+      return () => window.removeEventListener('storage', onStorage)
     },
   }
 }
@@ -58,7 +73,10 @@ export async function supabaseSession(url: string, publishableKey: string): Prom
   const client = createClient(url, publishableKey, { auth: { persistSession: true, autoRefreshToken: true } })
   return {
     async getToken() {
-      const { data } = await client.auth.getSession()
+      const { data, error } = await client.auth.getSession()
+      if (error && (!error.status || error.status === 429 || error.status >= 500)) {
+        throw new SessionUnavailable(error.message)
+      }
       return data.session?.access_token ?? null
     },
     async signIn(credentials) {
@@ -68,6 +86,13 @@ export async function supabaseSession(url: string, publishableKey: string): Prom
     },
     async signOut() {
       await client.auth.signOut({ scope: 'local' })
+    },
+    onSignedOut(listener) {
+      // Supabase's client tells every tab when the session it shares ends.
+      const { data } = client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') listener()
+      })
+      return () => data.subscription.unsubscribe()
     },
   }
 }

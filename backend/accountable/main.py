@@ -10,6 +10,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from accountable import auth
@@ -21,7 +23,7 @@ from accountable.config import (
     supabase_publishable_key,
     supabase_url,
 )
-from accountable.db import get_engine, migrate
+from accountable.db import get_engine, migrate, users
 from accountable.routers import activities, contacts, dashboard, deals, me, options, organizations, pipeline
 from accountable.schemas import FieldErrors, NotFound, field_errors
 
@@ -29,14 +31,19 @@ log = logging.getLogger("accountable")
 
 
 def prepare_database() -> bool:
-    """Runs the migrations. A new database gets the sample data. Returns True if it was new."""
+    """Runs the migrations, then loads the sample data if no one is in users yet: a new database,
+    or one whose first load failed partway (it adds the teammates and the records in one
+    transaction). Once anyone has used Accountable, it's never loaded again. Returns True if it was."""
     engine = get_engine()
-    is_new = migrate(engine)
-    if is_new:
-        from accountable.seed.sample import load_sample
+    migrate(engine)
+    with engine.connect() as conn:
+        anyone = conn.execute(select(users.c.id).limit(1)).first() is not None
+    if anyone:
+        return False
+    from accountable.seed.sample import load_sample
 
-        load_sample(engine)
-    return is_new
+    load_sample(engine)
+    return True
 
 
 def check_startup() -> None:
@@ -63,8 +70,24 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-def problem(status: int, message: str, fields: dict | None = None) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"message": message, "fields": fields or {}})
+def problem(status: int, message: str, fields: dict | None = None, headers: dict | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"message": message, "fields": fields or {}}, headers=headers)
+
+
+OPEN_PATHS = frozenset({"/api/health", "/api/settings", "/api/local-sign-in"})
+
+
+async def sign_in_first(request: Request, call_next):
+    """Checks the token on every /api request but the open ones before anything else, the body
+    included, so a signed-out request always gets a 401, even with a body that isn't JSON."""
+    path = request.url.path
+    if path.startswith("/api/") and path not in OPEN_PATHS:
+        try:
+            request.state.person = await run_in_threadpool(auth.person_for_header, request.headers.get("authorization"))
+        except HTTPException as refused:
+            message = refused.detail if isinstance(refused.detail, str) else auth.SIGN_IN_MESSAGE
+            return problem(refused.status_code, message, headers=dict(refused.headers or {}))
+    return await call_next(request)
 
 
 async def on_validation_error(_request: Request, exc: RequestValidationError):
@@ -146,6 +169,7 @@ def create_app() -> FastAPI:
     locally, and the built frontend only when `ACCOUNTABLE_STATIC` points at it."""
     # No /docs, /redoc or /openapi.json: only the open routes below answer without a token.
     app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(sign_in_first)
     app.exception_handler(RequestValidationError)(on_validation_error)
     app.exception_handler(FieldErrors)(on_field_errors)
     app.exception_handler(NotFound)(on_not_found)

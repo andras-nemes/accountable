@@ -2,7 +2,7 @@
 
 Part of the Accountable spec. The summary and index are in `docs/spec.md`.
 
-`npm run seed` fills the local database file with realistic sample data, so every screen looks alive. It never touches Supabase. A new database gets it automatically when the app first starts, Supabase's included, so the live app starts with the sample data; after that it's never reloaded there. Its dates are worked out from the day it's seeded (or from `-- --today YYYY-MM-DD`), so the data always looks current:
+`npm run seed` fills the local database file with realistic sample data, so every screen looks alive. It never touches Supabase. A new database gets it automatically on first startup, including Supabase. If the first load fails, the next startup retries it. A completed load stays in place. Its dates are worked out from the day it's seeded (or from `-- --today YYYY-MM-DD`), so the data always looks current:
 
 - **Organizations:** about 12, across at least six industries.
 - **Contacts:** about 40, covering all three statuses.

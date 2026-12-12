@@ -4,6 +4,8 @@
 - A contact: their activities are deleted. Their deals are kept, with no main contact.
 - A deal: its activities and stage history are deleted.
 - An activity on both a contact and a deal goes when either goes.
+
+A record that loses its link was changed by whoever deleted the other, so it records them.
 """
 
 from sqlalchemy import Engine, delete, update
@@ -42,19 +44,25 @@ def deal_impact(engine: Engine, deal_id: int) -> dict:
         }
 
 
-def delete_organization(engine: Engine, organization_id: int) -> None:
+def delete_organization(engine: Engine, organization_id: int, by: str) -> None:
     with engine.begin() as conn:
         get_row(conn, organizations, organization_id)
-        conn.execute(update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None))
-        conn.execute(update(deals).where(deals.c.organization_id == organization_id).values(organization_id=None))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.organization_id == organization_id)
+            .values(organization_id=None, updated_by=by)
+        )
+        conn.execute(
+            update(deals).where(deals.c.organization_id == organization_id).values(organization_id=None, updated_by=by)
+        )
         conn.execute(delete(organizations).where(organizations.c.id == organization_id))
 
 
-def delete_contact(engine: Engine, contact_id: int) -> None:
+def delete_contact(engine: Engine, contact_id: int, by: str) -> None:
     with engine.begin() as conn:
         get_row(conn, contacts, contact_id)
         conn.execute(delete(activities).where(activities.c.contact_id == contact_id))
-        conn.execute(update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None))
+        conn.execute(update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None, updated_by=by))
         conn.execute(delete(contacts).where(contacts.c.id == contact_id))
 
 

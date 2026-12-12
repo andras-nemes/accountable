@@ -7,7 +7,17 @@ from sqlalchemy import Connection, Engine, case, insert, select, update
 from accountable import positions
 from accountable.db import contacts, deals, organizations, stage_changes, utcnow
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import added, get_row, insert_row, join_people, people_columns, ref, shape_people
+from accountable.repo.common import (
+    added,
+    get_row,
+    insert_row,
+    join_people,
+    people_columns,
+    record_columns,
+    ref,
+    search_updates,
+    shape_people,
+)
 from accountable.repo.contacts import check_organization
 from accountable.schemas import DealIn, DealMove, DealPatch, FieldErrors, to_json
 from accountable.stages import CLOSED_STAGES, STAGES, StageChange, change_stage, enter_stage, is_late
@@ -17,7 +27,7 @@ contact_alias = contacts.alias("main_contact")
 
 def base_query():
     return select(
-        *deals.c,
+        *record_columns(deals),
         *people_columns(),
         organizations.c.name.label("organization_name"),
         contact_alias.c.name.label("contact_name"),
@@ -50,7 +60,7 @@ def list_deals(engine: Engine, params: ListParams, today: date) -> dict:
         "probability": plain(deals.c.probability),
         "close_date": plain(deals.c.close_date),
     }
-    search = [deals.c.name, organizations.c.name, contact_alias.c.name]
+    search = [deals.c.search_name, organizations.c.search_name, contact_alias.c.search_name]
     with engine.connect() as conn:
         rows, total = run_list(
             conn,
@@ -164,7 +174,7 @@ def update_deal(engine: Engine, deal_id: int, patch: DealPatch, today: date, by:
         if required in values and values[required] is None:
             raise FieldErrors({required: message})
     with engine.begin() as conn:
-        current = get_row(conn, deals, deal_id)
+        current = get_row(conn, deals, deal_id, lock=True)
         if "organization_id" in values:
             check_organization(conn, values["organization_id"])
         if "contact_id" in values:
@@ -186,7 +196,11 @@ def update_deal(engine: Engine, deal_id: int, patch: DealPatch, today: date, by:
                 values["close_date"] = change.close_date
             values["position"] = _top_position(conn, new_stage, without=deal_id)
         if values:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_by=by))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == deal_id)
+                .values(**values, **search_updates(deals, values), updated_by=by)
+            )
         if change is not None:
             _record_stage_change(conn, deal_id, change, by)
         return _get(conn, deal_id, today)
@@ -196,7 +210,7 @@ def move_deal(engine: Engine, deal_id: int, move: DealMove, today: date, by: str
     """Moves a card on the pipeline: to another stage, and to just below `after_id`
     (the top of the column when it's None)."""
     with engine.begin() as conn:
-        current = get_row(conn, deals, deal_id)
+        current = get_row(conn, deals, deal_id, lock=True)
         if move.after_id == deal_id:
             raise FieldErrors({"after_id": "A card can't go below itself"})
         column = _column(conn, move.stage, without=deal_id)

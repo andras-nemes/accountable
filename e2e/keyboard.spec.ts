@@ -186,8 +186,7 @@ test('open a record from its row with Enter, log an activity and mark a follow-u
   await tabTo(page, form.getByRole('textbox', { name: 'Description' }))
   await page.keyboard.type('Called to book the survey')
   await tabTo(page, form.getByLabel('Follow-up date'))
-  const [y, m, d] = TODAY.split('-')
-  await page.keyboard.type(`${m}${d}${y}`) // Chrome's date field, en-US order
+  await form.getByLabel('Follow-up date').fill(TODAY)
   await tabTo(page, form.getByRole('button', { name: 'Log activity' }))
   await page.keyboard.press('Enter')
   await expect(form).toBeHidden()

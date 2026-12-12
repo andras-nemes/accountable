@@ -1,8 +1,18 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach } from 'vitest'
 
-afterEach(() => cleanup())
+const numberFormat = Intl.NumberFormat
+beforeEach(() => {
+  // Component tests use US examples. Explicit locales still reach the native formatter.
+  Intl.NumberFormat = new Proxy(numberFormat, {
+    construct: (target, [locale, options]) => new target(locale ?? 'en-US', options),
+  })
+})
+afterEach(() => {
+  cleanup()
+  Intl.NumberFormat = numberFormat
+})
 
 // jsdom lacks a few browser APIs that Radix UI and Recharts use. Tests of plain functions run
 // in Node with no page at all (`@vitest-environment node`), so these only apply with a page.

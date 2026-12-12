@@ -97,6 +97,8 @@ This applies whether the deal is dragged on the pipeline, moved with the keyboar
 4. If the deal moves back out of Won or Lost, its close date stays as it was and its contact stays a customer.
 5. A stage change is recorded, and it appears in the deal's timeline, its main contact's timeline and the dashboard's recent activity.
 
+When two people change the same deal at the same time, each saved stage transition starts from the stage committed by the preceding save.
+
 In the deal form, choosing a new stage fills in its usual probability and, for Won or Lost, today's close date. Either can be changed before saving.
 
 A deal created or edited into Won or Lost with no close date gets today's. A close date that's given is kept.

@@ -44,3 +44,18 @@ test('signing out from the menu shows the sign-in screen, and going back shows n
   await expect(page.getByText('Sign in as')).toBeVisible()
   await expect(page.getByText('Kestrel Logistics')).toHaveCount(0)
 })
+
+test('signing out also removes the signed-in view from an already open tab', async ({ page, context }) => {
+  await page.goto('/organizations')
+  await page.getByRole('button', { name: /Priya Shah/ }).click()
+  await expect(page.getByRole('heading', { name: /^Organizations/ })).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto('/organizations')
+  await expect(other.getByRole('heading', { name: /^Organizations/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Account: Priya Shah' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(other.getByText('Sign in as')).toBeVisible()
+  await expect(other.getByRole('heading', { name: /^Organizations/ })).toHaveCount(0)
+})

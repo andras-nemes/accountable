@@ -25,7 +25,7 @@ Part of the Accountable spec. The summary and index are in `docs/spec.md`.
 
 - Three settings: `DATABASE_URL` (Supabase's session pooler, port 5432), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 - On this computer they live in `.env`, which git ignores and only its owner edits. On Render they're entered in Render's dashboard and never written in `render.yaml` or anywhere else in git.
-- `npm start` and Render refuse to start without all three, with a message naming the missing ones and no values.
+- `npm start` and Render refuse to start without all three, with a message naming the missing ones and no values. They also refuse to start when the Supabase project's signing keys can't be read, so a Supabase outage at the moment Render starts the service keeps it from starting until the next try.
 - The browser gets the Supabase address and the publishable key from the backend's open settings route. The publishable key is public by design: with sign-ups off and row-level security on every table, it can't read or change any data.
 - **Colours:** every colour is a token in one place, `frontend/src/styles/tokens.css`. Dark mode gives the same tokens their dark values under one selector on the page's root element, and the components and charts use only the tokens, with no colours of their own. The one exception is `index.html`, which repeats the dark page colour so the page is dark before the stylesheet loads; a test keeps it the same as the token. Light and dark mode need no extra library.
 
@@ -49,7 +49,7 @@ Popular, well-supported libraries are used rather than our own code. Their versi
 
 | Table | Holds |
 |---|---|
-| users | Each person who has used Accountable: their id from Supabase (or the made-up teammate's), email and name. Kept up to date from the token, so a renamed person's new name shows everywhere |
+| users | Each person's id, email and name. For Supabase users it also stores the issue time of the newest token seen, so an older browser session cannot restore outdated identity details |
 | organizations | The organization fields |
 | contacts | The contact fields, with an index on name and email and a foreign key to organizations, set to empty when the organization is deleted |
 | deals | The deal fields, including position, with indexes on stage and position. Its foreign keys to organizations and contacts are set to empty when either is deleted |
@@ -61,9 +61,9 @@ Organizations, contacts, deals and activities each also have who added them and 
 Deletes follow the delete rules in `records.md`, inside one transaction. Positions are numbers with gaps between them, so a card can be dropped between two others without renumbering the column.
 
 - **Migrations** make and change the tables, on SQLite and Postgres alike. They're kept in git and run each time the app starts, with `npm start`, on Render and with `npm run dev`. Changes to Supabase's database go only through them, never by hand or through the MCP server, which is read-only.
-- **A new database gets the sample data** when the app first starts, Supabase's included. After that the app never reloads it there: `npm run seed` resets only the local file.
+- **A new database gets the sample data** when the app first starts, Supabase's included. The initial seed commits teammate identities and records together. If it fails after the migrations, the next startup retries it. A migrated local database counts as already initialized, even if it had no records. `npm run seed` resets only the local file.
 - **Row-level security** is on for every table, in a migration, with no policies, so Supabase's Data API serves none of them to anyone holding the publishable key. The backend connects as the database's owner, which row-level security doesn't limit. A table a later change adds needs it turned on too.
-- **Search** lowercases both sides in the same way on SQLite and Postgres, accented letters included, so it ignores case the same on both.
+- **Search** stores Unicode case-folded copies of searchable fields and folds the query the same way. SQLite and Postgres match against those copies. Migrations backfill existing records and saves keep the copies current.
 
 ## API
 

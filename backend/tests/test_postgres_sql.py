@@ -56,9 +56,11 @@ def statements(engine, client):
 
 def test_every_statement_compiles_for_postgres(statements):
     assert len(statements) > 30
-    for clause in statements:
-        sql = str(clause.compile(dialect=postgresql.dialect()))
+    compiled = [str(clause.compile(dialect=postgresql.dialect())) for clause in statements]
+    for sql in compiled:
         assert "strftime" not in sql.lower(), sql
+    # A deal's row is locked while its stage is read and changed, so two moves can't cross.
+    assert any(sql.startswith("SELECT deals.") and sql.rstrip().endswith("FOR UPDATE") for sql in compiled)
 
 
 def migration_sql(dialect: str) -> str:

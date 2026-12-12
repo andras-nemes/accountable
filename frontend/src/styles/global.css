@@ -192,8 +192,13 @@ svg.i.s {
   font-weight: 600;
   letter-spacing: -0.02em;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 14px;
+  column-gap: 14px;
+}
+.page-header .page-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .page-header h1 .sub {
   font: 400 13px var(--mono);
@@ -202,9 +207,9 @@ svg.i.s {
 }
 .page-header .actions {
   display: flex;
+  flex: none;
   gap: 10px;
   align-items: center;
-  min-width: 0;
 }
 /* The title gives way, not the search: the search keeps its width, so its placeholder fits. */
 .page-header > div:first-child {
@@ -715,9 +720,10 @@ table.data td.actions {
 
 .record-grid {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 360px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+  overflow-wrap: anywhere;
 }
 .details {
   display: grid;

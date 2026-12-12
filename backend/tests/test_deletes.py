@@ -44,7 +44,7 @@ def world(engine):
 
 def test_deleting_an_organization_keeps_its_contacts_and_deals(engine, world):
     assert deletes.organization_impact(engine, world["o"]) == {"name": "Kestrel Logistics", "contacts": 2, "deals": 2}
-    deletes.delete_organization(engine, world["o"])
+    deletes.delete_organization(engine, world["o"], "local-tom")
     assert f.row(engine, organizations, world["o"]) is None
     for c in ("c1", "c2"):
         assert f.row(engine, contacts, world[c])["organization_id"] is None
@@ -55,7 +55,7 @@ def test_deleting_an_organization_keeps_its_contacts_and_deals(engine, world):
 
 def test_deleting_a_contact_deletes_their_activities_and_keeps_their_deals(engine, world):
     assert deletes.contact_impact(engine, world["c1"]) == {"name": "Dana Okafor", "activities": 2, "deals": 1}
-    deletes.delete_contact(engine, world["c1"])
+    deletes.delete_contact(engine, world["c1"], "local-tom")
     assert f.row(engine, contacts, world["c1"]) is None
     assert f.row(engine, deals, world["d1"])["contact_id"] is None
     remaining = set(f.ids(engine, activities))
@@ -80,7 +80,7 @@ def test_an_activity_on_a_contact_and_a_deal_goes_when_either_goes(engine, world
     assert world["a_both"] not in f.ids(engine, activities)
 
     other = f.activity(engine, contact_id=world["c2"], deal_id=world["d1"])
-    deletes.delete_contact(engine, world["c2"])
+    deletes.delete_contact(engine, world["c2"], "local-tom")
     assert other not in f.ids(engine, activities)
 
 
@@ -90,9 +90,12 @@ def test_deleting_an_activity(engine, world):
 
 
 def test_missing_records(engine):
-    for fn in (deletes.delete_organization, deletes.delete_contact, deletes.delete_deal, deletes.contact_impact):
+    for fn in (deletes.delete_deal, deletes.contact_impact):
         with pytest.raises(NotFound):
             fn(engine, 999)
+    for fn in (deletes.delete_organization, deletes.delete_contact):
+        with pytest.raises(NotFound):
+            fn(engine, 999, "local-tom")
 
 
 def test_the_database_enforces_the_links(engine, world):

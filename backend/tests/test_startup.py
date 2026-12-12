@@ -93,5 +93,7 @@ def test_the_built_frontend_is_served_with_its_addresses(engine, monkeypatch, tm
     assert "Accountable" in client.get("/deals/12").text
     assert client.get("/assets/app.js").text == "console.log('app')"
     assert "not for the web" not in client.get("/../secret.txt").text
-    assert client.get("/api/nothing-here").status_code == 404
+    # Under /api it's never the frontend: signed out, everything is refused, even an unknown address.
+    assert client.get("/api/nothing-here").status_code == 401
+    assert client.get("/api/nothing-here", headers=bearer()).status_code == 404
     assert client.get("/api/organizations").status_code == 401

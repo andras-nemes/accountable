@@ -39,6 +39,7 @@ Every page's header has one search box across organizations, contacts and deals,
 - **Contact:** their details and status, their organization as a link, their deals as a list, and their timeline. Buttons for Edit, Delete and Log activity.
 - **Deal:** its details, its organization and main contact as links, its stage (which can be changed here too), its value, probability, close date and late label, and its timeline. Buttons for Edit, Delete and Log activity.
 - **Who added it and who last changed it:** every record page shows, under its details in secondary text, "Added by Priya Shah on 3 Dec 2026". Once the record has been changed since, it adds "Last changed by Tom Ellis on 10 Dec 2026". Dates follow the browser's format, like every other date.
+- Long names in linked record lists wrap within their panels, including names with no spaces.
 
 ## Timelines and activities
 
