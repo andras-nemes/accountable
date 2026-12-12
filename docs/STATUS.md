@@ -31,7 +31,9 @@ Read this first when picking the work up in a new session.
 | Field rules, in two copies kept in step by `testdata/` | `backend/accountable/schemas.py`, `frontend/src/lib/validation.ts` |
 | Optimistic pipeline moves, and putting the card back on failure | `frontend/src/features/pipeline/useMoveDeal.ts`, `Board.tsx` |
 | Tables: search, sort, paging | `frontend/src/components/DataTable.tsx`, `backend/accountable/listing.py` |
-| End-to-end test servers, one set per worker | `e2e/fixtures.ts`, `e2e/globalSetup.ts`, `playwright.config.ts` |
+| End-to-end test servers, one set per worker, signed in | `e2e/fixtures.ts`, `e2e/globalSetup.ts`, `playwright.config.ts` |
+| Sign-in: the token check, local sign-in, the settings check | `backend/accountable/auth.py`, `backend/accountable/config.py`, `frontend/src/auth/` |
+| Migrations, and who added and last changed each record | `backend/accountable/migrations/`, `backend/accountable/db.py`, `backend/accountable/repo/common.py` |
 
 **Decided during the build.** Those decisions (`today` required, close dates for deals created as Won or Lost, blank probabilities, which Won and Lost cards show, "Not found" addresses) are now in `docs/spec.md`.
 
@@ -42,11 +44,15 @@ Read this first when picking the work up in a new session.
 **Pitfalls.**
 - **Windows and `uv run`.** Stopping `uv run` doesn't stop the Python it started. The end-to-end tests therefore start `.venv`'s Python directly and stop servers with `taskkill /T`. Python processes listening on ports 8800–8900 or 9300–9420 are left-over test backends and are safe to stop.
 - **More than one `vite preview` per project** needs `--bypass-lock`. The test fixtures pass it.
-- **Every Playwright run rewrites the screenshots** in `docs/walkthrough/`, so git shows changed PNGs after `npm test`. Commit them only when the walkthrough has really changed.
+- **Screenshots for the product owner** come only from `npm run screenshots`, into `docs/walkthrough/` and `docs/changes/dark-mode/`. `npm test` and `npm run check` save theirs to the git-ignored `test-results/screenshots/`, so they never leave changed PNGs in git. Run `npm run screenshots`, and commit the result, when a change alters how a screen looks.
 - **The speed tests are skipped by Playwright when any other end-to-end test fails**, because they run after the rest. A failing run doesn't say anything about speed.
 - **Vitest runs with `isolate: false`**, so a test must not leave global state behind. Tests of plain functions start with `// @vitest-environment node` on a line of its own; any text after it on that line breaks the directive.
 - **Git on Windows warns "LF will be replaced by CRLF".** That's its line-ending setting at work and harmless.
-- **There are no migrations.** `create_all` doesn't change existing tables, so a schema change needs `npm run seed` until Alembic comes in with Supabase.
+- **Migrations (Alembic) make and change the tables**, on the local file and on Supabase. A schema change is a new file in `backend/accountable/migrations/versions/`, written out in full, and `test_migrations.py` checks the migrations still match `db.py`'s `metadata`. On SQLite, `migrate()` turns foreign keys off while it copies a table.
+- **Pages draw after the sign-in check.** The app first asks how to sign in and who's signed in, so an end-to-end test must wait for something on the page (the main menu, a card) before pressing Tab or reading it.
+- **Table pages have two search boxes**, the header's "Search organizations, contacts and deals" and the table's own, such as "Search organizations". Name a search box exactly (`exact: true`) in a test.
+- **`npm run format` formats the frontend only.** The end-to-end tests aren't Prettier-formatted, so don't run Prettier on `e2e/`: it rewraps files that didn't change.
+- **Stopping the app from a tool on Windows** leaves its uvicorn and vite running: stop what's still listening on 5173 and 8000 afterwards. `AGENTS.md` says so too.
 - **Leave `README.md` alone.** It's the course's guide.
 - **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
@@ -110,6 +116,7 @@ This builds the frontend and runs the app the way Render does, at http://127.0.0
 | `npm run seed` | Resets the local data file to the sample data, dated from today. It refuses to run with `DATABASE_URL` set, so it never resets Supabase. |
 | `npm run seed -- --large` | Loads the performance data instead: about 5,000 contacts, 2,000 deals and 20,000 activities. |
 | `npm run seed -- --today 2026-12-05` | Dates the sample data from another day. |
+| `npm run screenshots` | Takes the product owner's screenshots again, into `docs/walkthrough/` and `docs/changes/dark-mode/`. Only when a change alters how a screen looks. |
 | `npm run test:backend`, `test:frontend`, `test:e2e` | One kind of test only. |
 | `E2E_WORKERS=2 npm run test:e2e` | The end-to-end tests with a set number of workers. |
 
@@ -145,7 +152,7 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
   1. Under `npm run dev`, the stylesheet loads with the app's script, so a stored dark mode could show a blank white page first. `index.html` now draws the dark page colour itself, and `lib/mode.test.ts` checks it matches the token. Checked against the development server with the app's script blocked: the page is dark.
   2. The dark-mode looks decided in the build (toasts, raised surfaces, columns, the chart's line and label) were only in this file. They're now in `docs/spec.md`.
 - **Harness improved (`docs/IMPROVE.md`).** Decisions kept in STATUS.md but not in the spec happened in the MVP too, so `AGENTS.md` and `docs/REVIEW.md` now say they belong in the spec. The development build's late stylesheet is a new pitfall below.
-- **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `e2e/theme.spec.ts` rewrites them on every run, like the walkthrough.
+- **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `npm run screenshots` takes them again, with the walkthrough.
 
 ## Sign-in, search and the user menu
 
@@ -191,6 +198,16 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Unit test speed.** The intent asks for every unit test to run in under a second on this computer.
   - **Backend:** every test does, the slowest at about 0.65 seconds, which includes making the template database.
   - **Frontend:** the slowest page tests take about 0.75 seconds alone. In a full parallel run they take 0.83 to 1.01 seconds, depending on what else the computer is doing. The tests that type now do so without a pause between keys (`userEvent.setup({ delay: null })`), which brought one down from 1.15 seconds.
+
+## Harness improved after `multi-user` (`docs/IMPROVE.md`, December 12, 2026)
+
+What went wrong on this change, and what changed so it doesn't again:
+- **A decision written only in STATUS.md**, not the spec: the third review in a row to find one (dark mode, the harness review of December 12, and `multi-user`'s finding 6), though `AGENTS.md` already asked for both. `AGENTS.md` now says to write it in the spec first, then note it here.
+- **A spec absolute nothing enforced**: "only these routes are open" while FastAPI served `/docs`, and "refused on the next request" for a removed person. The MVP had the same with "the backend never guesses today". `docs/REVIEW.md` has a new pass, "The spec's absolutes hold", and the reviewer subagent makes it.
+- **Test runs left changed screenshots in git**: every `npm run check` rewrote the PNGs, and they were put back by hand five times in one session. A tool fixes it: screenshots go into `docs/` only from the new `npm run screenshots` (`screenshotPath` in `e2e/fixtures.ts`), and into the git-ignored `test-results/` otherwise.
+- **Servers left running after stopping the app on Windows**: four times in one session. A rule in `AGENTS.md`, since a forced stop can't be caught by the scripts themselves.
+- **Subagents running an old version of their instructions** after their file was edited mid-session: twice. A note in `AGENTS.md`.
+- Seen once, kept as pitfalls above: pages drawing after the sign-in check, the two search boxes on table pages, and Prettier on `e2e/`.
 
 ## Tests
 
@@ -356,7 +373,7 @@ Checked and fine: hover states in dark mode keep 11:1 or better (rows, buttons, 
 ## Next
 
 1. `multi-user`: run `npm start` and sign in with your Supabase user, then the other checks by hand listed under "Sign-in, search and the user menu". Then the Test and Deploy stages: the reviewer, Render (its region in `render.yaml`, nearest the Supabase project), and the merge.
-2. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours, then the merge. A change of colour goes in `tokens.css` (and, for the dark page colour, `index.html` too, which a test checks).
+2. Dark mode (merged): the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours. A change of colour goes in `tokens.css` (and, for the dark page colour, `index.html` too, which a test checks).
 3. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
 4. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
 5. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.

@@ -13,7 +13,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Only read the current change's folder, the one for the branch you're on. The other folders are history, and the spec already describes what they built.
 
-When a change alters how Accountable behaves, update the spec in the same change so it still describes the whole product: every area file in `docs/specs/` the change affects, and `docs/spec.md` too when its summary or index no longer fits (a new area file goes in the index). That includes how it looks, and anything decided while building it: a decision written in `docs/STATUS.md` about how Accountable looks or behaves goes in the spec too, not only in STATUS.md
+When a change alters how Accountable behaves, update the spec in the same change so it still describes the whole product: every area file in `docs/specs/` the change affects, and `docs/spec.md` too when its summary or index no longer fits (a new area file goes in the index). That includes how it looks, and anything decided while building it. Write such a decision in the spec first, then note it in `docs/STATUS.md` as "now in the spec": a decision written only in STATUS.md has been missed in three reviews in a row. The same goes for a decision about how it runs, such as an address a command listens on
 
 Update `docs/STATUS.md` when you finish a piece of work. Give each figure, such as a test count or a time, in one place only (the counts are under "Tests"), so a copy elsewhere can't go stale
 
@@ -27,6 +27,8 @@ Update `docs/STATUS.md` when you finish a piece of work. Give each figure, such 
 - `npm run format`: fixes the formatting (Prettier, ruff format, and ruff's import order)
 - Run `npm run check` before calling a piece of work done, and fix what it finds until it passes. Don't loosen a rule, a limit or the coverage target to make it pass: if a rule doesn't suit the project, ask first
 - `npm run seed`: resets the local data file to the sample data, never Supabase's (`-- --large` for the performance data, `-- --today YYYY-MM-DD` to date it from another day)
+- `npm run screenshots`: takes the product owner's screenshots again, into `docs/walkthrough/` and `docs/changes/dark-mode/`. Run it, and commit them, only when a change alters how a screen looks. `npm test` takes them into the git-ignored `test-results/` instead
+- **Stopping the app on Windows:** stopping `npm run dev` or `npm start` from a tool (rather than Ctrl+C in its window) leaves its servers running. Afterwards, stop whatever is still listening on its ports (5173 and 8000 by default), after checking it's this project's own uvicorn or vite
 
 ## Hooks
 
@@ -38,7 +40,7 @@ Update `docs/STATUS.md` when you finish a piece of work. Give each figure, such 
 
 ## Subagents
 
-In `.claude/agents/`, loaded when Claude Code starts:
+In `.claude/agents/`, loaded when Claude Code starts. After editing one, restart Claude Code before using it, or say in the prompt what changed: a running session keeps the version it started with
 
 - **reviewer:** reviews a branch's changes, or a commit, against `docs/REVIEW.md` and reports its findings by severity. It only reads. Runs on Sonnet
 - **ui-check:** checks the running app's pages in the browser with the Playwright MCP server, against the brand skill and the spec, and saves its screenshots in `.playwright-mcp/`. It doesn't change any code. Runs on Sonnet. Start the app first with `npm run dev`

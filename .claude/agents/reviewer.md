@@ -32,7 +32,7 @@ Read the whole of each changed file where the diff alone doesn't show enough to 
 
 ## How to review
 
-Make a separate pass over the change for each pass in `docs/REVIEW.md`: bugs, security, matches the spec and plan.md, follows STANDARDS.md, and described by the spec. Keep each pass to its own question, so one doesn't crowd out another.
+Make a separate pass over the change for each pass in `docs/REVIEW.md`: bugs, security, the spec's absolutes hold, matches the spec and plan.md, follows STANDARDS.md, and described by the spec. Keep each pass to its own question, so one doesn't crowd out another.
 
 Report only what you've checked in the code. Give the file and line for each finding, say what goes wrong and when, and suggest a fix in a sentence. If you're not sure something is wrong, say what you'd need to know, rather than leaving it out or overstating it.
 
@@ -52,6 +52,7 @@ Report the findings by severity, as `docs/REVIEW.md` defines them:
 ### Passes
 - Bugs: what you checked, and found or found nothing
 - Security: ...
+- The spec's absolutes hold: ...
 - Matches the spec and plan.md: ...
 - Follows STANDARDS.md: ...
 - Described by the spec: ...

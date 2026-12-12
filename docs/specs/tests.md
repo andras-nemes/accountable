@@ -29,7 +29,7 @@ No test touches Supabase or the network, with or without the settings in `.env`:
   - The contrast of every text colour on its surface, in light mode and in dark mode, read from `tokens.css`.
   - No colour anywhere in the frontend outside `tokens.css`.
 - **End-to-end tests (Playwright with the installed Chrome, `e2e/`):**
-  - A walkthrough of every section and action, saving a screenshot of each screen to `docs/walkthrough/`.
+  - A walkthrough of every section and action, with a screenshot of each screen. `npm run screenshots` saves them to `docs/walkthrough/` (and the dashboard and pipeline in both modes to `docs/changes/dark-mode/`) for the product owner; any other run saves them to the git-ignored `test-results/`, so a test run never changes files in git.
   - Changes still there after a refresh and after a restart.
   - Keyboard-only use, including moving a deal between stages.
   - Signed out, every address showing the sign-in screen. Signing in locally going to the page that was asked for, and signing out going back to the sign-in screen.

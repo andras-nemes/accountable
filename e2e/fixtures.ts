@@ -227,6 +227,15 @@ export async function pageSignedInAs(browser: Browser, servers: { web: string; a
   return page
 }
 
+/**
+ * Where a screenshot for the product owner goes. Only `npm run screenshots` writes them into
+ * docs/, so `npm test` and `npm run check` never leave changed PNGs behind in git. Otherwise they
+ * go to test-results/, which git ignores, and the steps that take them still run.
+ */
+export function screenshotPath(docsPath: string): string {
+  return process.env.ACCOUNTABLE_SCREENSHOTS === '1' ? docsPath : docsPath.replace(/^docs\//, 'test-results/screenshots/')
+}
+
 /** The API, straight from the test, with today's date. */
 export async function apiGet<T>(page: Page, path: string): Promise<T> {
   const sep = path.includes('?') ? '&' : '?'

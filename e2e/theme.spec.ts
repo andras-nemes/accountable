@@ -1,4 +1,4 @@
-import { expect, reseed, test, type Page } from './fixtures'
+import { expect, reseed, screenshotPath, test, type Page } from './fixtures'
 import { openSection, startInDarkMode } from './helpers'
 
 /**
@@ -47,7 +47,7 @@ async function snap(page: Page, name: string) {
   await page.waitForLoadState('networkidle')
   await page.mouse.move(0, 0) // off the menu just used, so nothing is shown hovered
   await page.waitForTimeout(250) // let the charts finish drawing
-  await page.screenshot({ path: `docs/changes/dark-mode/${name}.png`, fullPage: true })
+  await page.screenshot({ path: screenshotPath(`docs/changes/dark-mode/${name}.png`), fullPage: true })
 }
 
 test('a new browser starts in light mode', async ({ page }) => {

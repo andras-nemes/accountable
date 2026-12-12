@@ -1,4 +1,4 @@
-import { expect, reseed, TODAY, test, type Page } from './fixtures'
+import { expect, reseed, screenshotPath, TODAY, test, type Page } from './fixtures'
 import { search } from './helpers'
 import { cardNames, column, dragAndSave } from './pipelineHelpers'
 
@@ -14,7 +14,10 @@ async function snap(page: Page, name: string) {
   shot += 1
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(250) // let charts and menus finish drawing
-  await page.screenshot({ path: `docs/walkthrough/${String(shot).padStart(2, '0')}-${name}.png`, fullPage: true })
+  await page.screenshot({
+    path: screenshotPath(`docs/walkthrough/${String(shot).padStart(2, '0')}-${name}.png`),
+    fullPage: true,
+  })
 }
 
 const nav = (page: Page, name: string) =>
