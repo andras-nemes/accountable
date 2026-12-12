@@ -10,7 +10,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
   - Instrument Sans for headings, labels and text.
   - JetBrains Mono for money, counts, dates in tables and other figures.
   - Instrument Serif only as an occasional accent, such as a tagline.
-  - The fonts are installed with the app (from the Fontsource packages), so Accountable needs no internet connection.
+  - The fonts are installed with the app (from the Fontsource packages), so they never need an internet connection of their own, and `npm run dev` works offline.
 - **Surfaces:** page background `#F0F4F5`, with white panels and cards. Panels are rounded, 14–20px, with no outline, no border on one edge, and no line across the top of the page. Gradients are avoided.
 - **Ink:**
   - Midnight `#073B4C` for text.
@@ -78,12 +78,13 @@ Dark mode uses the brand skill's dark surfaces and the same fonts, shapes and st
 - **Everything follows the mode:** tables, forms, menus, dialogs and their backdrop, toasts and other messages, loading placeholders, late cards (tinted Raspberry), and the charts' lines, bars, labels and grid lines.
 - **The focus ring** stays Cerulean, 3px (5.3:1 on black, 4.1:1 on the page).
 
-## Light and dark mode
+## Theme: light, dark or system
 
-- A toggle at the foot of the icon rail, under the five sections, switches between the two modes. It's on every page, in the same place. Like the section links, it shows an icon with its name underneath: a moon and "Dark mode" in light mode, a sun and "Light mode" in dark mode. Its name says which mode it switches to.
-- Light mode is the default.
-- The choice is remembered in the browser (its local storage), so it's still there after a reload and after Accountable restarts. It's applied before the page draws, so dark mode never shows a flash of light mode first. Another browser starts in light mode.
-- Accountable doesn't follow the device's own dark mode setting.
+- The theme is chosen in the user menu (see `accounts.md`): Light, Dark or System.
+- **System** follows the device's own light or dark setting, and changes with it straight away, without a reload, if the device switches while Accountable is open.
+- Light is the default, for a browser that has never chosen.
+- The choice is remembered in the browser (its local storage), so it's still there after a reload, after signing out and in, and after Accountable restarts. It belongs to the browser, not the person: another browser starts in light mode. A browser that chose light or dark with the old toggle keeps that choice.
+- It's applied before the page draws, so dark mode never shows a flash of light mode first, with System too. The sign-in screen follows it as well.
 
 ## Layout
 
@@ -91,10 +92,23 @@ The layout follows mockup 3, the icon rail (`docs/mockups/mockup-3-rail.html` an
 
 **Frame:**
 
-- A white icon rail on the left (black in dark mode), with each section's icon and its full name underneath. The rail says "Organizations", not the mockup's "Orgs", so the accessible name matches the visible text. The light and dark mode toggle sits at its foot.
-- A page header holding the page title and the short date, search, and the page's buttons.
+- A white icon rail on the left (black in dark mode), with each section's icon and its full name underneath. The rail says "Organizations", not the mockup's "Orgs", so the accessible name matches the visible text. Nothing sits at its foot: the theme is in the user menu.
+- A page header on every page holding, from left to right: the page title and the short date (or a count), then the header search, the page's buttons, and last, at the right end, the round initials button that opens the user menu. The search and the initials button are in the same place on every page.
 
 The dashboard's and the pipeline's own layouts, from the same mockup, are under Layout in `dashboard.md` and `pipeline.md`.
+
+**The user menu:**
+
+- The initials button is a 36px circle: Midnight with white initials in light mode, Sea Mist with Midnight initials in dark mode, like the page header's main button. The initials are Instrument Sans, semibold.
+- The menu opens under the button, aligned to its right edge, on a white panel (black in dark mode) with the same rounding and raised look as the other menus. Your name is in Midnight (Sea Mist in dark mode), your email under it in secondary text, then a thin divider, the three themes with a tick on the current one, another divider, and Sign out.
+
+## The sign-in screen
+
+- The page background, `#F0F4F5` (`#04232E` in dark mode), with one white panel in the middle (black in dark mode), rounded like the other panels, about 400px wide. No icon rail and no page header.
+- At the top of the panel, "Accountable" in Instrument Sans, bold, in Midnight (Sea Mist in dark mode), with the tagline "Your sales, in one place." under it in Instrument Serif, in secondary text.
+- Then the Email and Password fields, each with its label above it, and a full-width "Sign in" button: Sea Green with Midnight text, like a form's main action. While it signs in, the button says "Signing in…" and can't be pressed again.
+- A wrong email or password, or an ended session, shows its message in the panel above the fields, in Raspberry's small-text shade (`#C21E4A`, or `#FF9DB4` in dark mode), with an alert icon so it doesn't rely on colour.
+- Locally, the panel shows "Sign in as" and one button per made-up teammate, each with their initials in a circle and their name, in place of the fields. The line "Local sign-in for development. No password needed." sits under them in secondary text.
 
 ## Words
 
@@ -118,11 +132,13 @@ Plain business English, short labels, no jargon and no exclamation marks:
 - Dialogs hold the focus while they're open, close with Escape, and give the focus back to where it was.
 - Every form field has a visible label, and its error is linked to it for screen readers.
 - Text and controls meet WCAG 2.1 AA contrast, in light mode and in dark mode.
-- The mode toggle is a button like any other: reachable with Tab, used with Enter or Space, and named after the mode it switches to.
+- The initials button is a button like any other, reachable with Tab and named "Account: Priya Shah". Its menu works with the keyboard as `accounts.md` describes, and the themes are a group of choices that say which one is chosen.
+- On the sign-in screen, the email field has the focus when the screen opens, Enter in either field signs in, and the error is announced to screen readers.
 - A card's late or overdue state is shown in words as well as colour.
 - Charts have text alternatives, as `dashboard.md` describes.
 
 ## Loading and errors
 
 - While data is loading, panels show quiet placeholders rather than spinners that jump around.
+- While Accountable checks whether you're signed in, as it opens, the page shows only its background, so a signed-in person never sees the sign-in screen flash first.
 - If the backend can't be reached, a message says so ("Can't reach Accountable. Is it running?") with a Try again button.

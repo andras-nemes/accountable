@@ -4,10 +4,29 @@ Part of the Accountable spec. The summary and index are in `docs/spec.md`.
 
 ## Architecture
 
-- **Frontend:** React and TypeScript with Vite, in `frontend/`. It talks to the backend's JSON API only. In development, Vite passes `/api` requests on to the backend.
-- **Backend:** FastAPI on Python 3.12, in `backend/accountable/`. It keeps the data in SQLite with SQLAlchemy Core, with no raw SQL.
-- **Data:** the database file lives in `data/`, which git ignores (`ACCOUNTABLE_DB`, default `data/accountable.db`). The tests use databases of their own.
-- **One command:** `npm run dev` starts both, and prints the address to open.
+- **Frontend:** React and TypeScript with Vite, in `frontend/`. It talks to the backend's JSON API for the data, and to Supabase Auth only to sign in, renew the session and sign out. In development, Vite passes `/api` requests on to the backend.
+- **Backend:** FastAPI on Python 3.12, in `backend/accountable/`. It keeps the data with SQLAlchemy Core, with no raw SQL, and the same code runs on SQLite and on Postgres.
+- **Sign-in:** Supabase Auth, with an email and password. The backend checks the session token on every API request and takes the person from it (see `accounts.md`).
+
+## Where it runs
+
+| | Database | Sign-in | Started by |
+|---|---|---|---|
+| **Development** | The SQLite file in `data/`, which git ignores (`ACCOUNTABLE_DB`, default `data/accountable.db`) | Local, as a made-up teammate | `npm run dev`, which starts the backend and the frontend and prints the address to open. It never touches Supabase, with or without the settings in `.env` |
+| **The tests** | Databases of their own, in SQLite | Local, as a made-up teammate | `npm test`. They never touch Supabase or the network, with or without the settings in `.env`, and CI needs no secrets |
+| **Like Render, on this computer** | Postgres on Supabase | Supabase | `npm start`, which builds the frontend, runs the migrations, and starts one server for the built frontend and the API. It prints the address to open |
+| **The web** | Postgres on Supabase | Supabase | Render, the same way as `npm start` |
+
+- **On Render:** one web service on the free plan, described by `render.yaml` in the repo. FastAPI serves the built frontend and the API from one address, the service's onrender.com address. The migrations run each time it starts. It deploys each time CI passes on `main`.
+- **Render's free plan** sleeps after 15 minutes without a visit, and the first visit after that takes about a minute while it wakes.
+- **Render's region** is the one nearest the Supabase project, since every query crosses between the two.
+
+## Settings
+
+- Three settings: `DATABASE_URL` (Supabase's session pooler, port 5432), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+- On this computer they live in `.env`, which git ignores and only its owner edits. On Render they're entered in Render's dashboard and never written in `render.yaml` or anywhere else in git.
+- `npm start` and Render refuse to start without all three, with a message naming the missing ones and no values.
+- The browser gets the Supabase address and the publishable key from the backend's open settings route. The publishable key is public by design: with sign-ups off and row-level security on every table, it can't read or change any data.
 - **Colours:** every colour is a token in one place, `frontend/src/styles/tokens.css`. Dark mode gives the same tokens their dark values under one selector on the page's root element, and the components and charts use only the tokens, with no colours of their own. The one exception is `index.html`, which repeats the dark page colour so the page is dark before the stylesheet loads; a test keeps it the same as the token. Light and dark mode need no extra library.
 
 ## Libraries
@@ -30,19 +49,29 @@ Popular, well-supported libraries are used rather than our own code. Their versi
 
 | Table | Holds |
 |---|---|
+| users | Each person who has used Accountable: their id from Supabase (or the made-up teammate's), email and name. Kept up to date from the token, so a renamed person's new name shows everywhere |
 | organizations | The organization fields |
 | contacts | The contact fields, with an index on name and email and a foreign key to organizations, set to empty when the organization is deleted |
 | deals | The deal fields, including position, with indexes on stage and position. Its foreign keys to organizations and contacts are set to empty when either is deleted |
 | activities | The activity fields, with an optional contact and an optional deal, and a check that at least one is set. Indexes on follow-up date and done |
 | stage_changes | The deal, the stage it came from, the stage it went to, and when |
 
+Organizations, contacts, deals and activities each also have who added them and who last changed them, as references to users. Removing someone from Supabase doesn't remove them from users, so their name stays on their records.
+
 Deletes follow the delete rules in `records.md`, inside one transaction. Positions are numbers with gaps between them, so a card can be dropped between two others without renumbering the column.
 
-There are no migrations yet: tables are made with `create_all`, which doesn't change existing ones, so a schema change needs `npm run seed`.
+- **Migrations** make and change the tables, on SQLite and Postgres alike. They're kept in git and run each time the app starts, with `npm start`, on Render and with `npm run dev`. Changes to Supabase's database go only through them, never by hand or through the MCP server, which is read-only.
+- **A new database gets the sample data** when the app first starts, Supabase's included. After that the app never reloads it there: `npm run seed` resets only the local file.
+- **Row-level security** is on for every table, in a migration, with no policies, so Supabase's Data API serves none of them to anyone holding the publishable key. The backend connects as the database's owner, which row-level security doesn't limit. A table a later change adds needs it turned on too.
+- **Search** lowercases both sides in the same way on SQLite and Postgres, accented letters included, so it ignores case the same on both.
 
 ## API
 
 All under `/api`, in JSON. List endpoints take `q`, `sort`, `order`, `page` and `page_size`, and return the rows with the total count.
+
+Every endpoint needs the person's session token, as `Authorization: Bearer <token>`. Without a valid one it gets a 401 with "Sign in to continue". Only two are open to anyone: `GET /health`, for `npm run dev` and Render to see the app is up, and `GET /settings`, which gives the browser how to sign in (Supabase, with its address and publishable key, or local, with the made-up teammates). Neither shows any data.
+
+Each organization, contact, deal and activity in a response includes who added it and who last changed it, by name, with the times. No request can set them: the backend takes the person from the token.
 
 Every endpoint whose answer depends on the date requires `today` (`YYYY-MM-DD`), and a request without it gets a 422. They are: the deals list, one organization, one contact or one deal, creating, editing or moving a deal, the pipeline and the dashboard.
 
@@ -71,3 +100,5 @@ With the large data (about 5,000 contacts, 2,000 deals and 20,000 activities), o
 | The dashboard | Back in under 500 ms |
 | The pipeline | Loads in under 1 second |
 | A drag | Looks instant, because the board updates before the save finishes |
+
+These targets are for `npm run dev` with the large data, where the tests measure them. Checking the token on each request must not take them over. The live app on Render's free plan and Supabase isn't held to them: every query crosses the network, and a sleeping service takes about a minute to wake.

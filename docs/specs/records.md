@@ -11,7 +11,7 @@ There are four kinds of record, plus the stage changes Accountable keeps by itse
 - **Deal:** a potential sale, with its stage in the pipeline.
 - **Activity:** a note, call or email with a contact or deal: something that happened, or with a follow-up date, something that needs to happen.
 
-All four have an id, a created time and an updated time, which Accountable keeps. Required fields are marked ★. Everything else is optional.
+All four have an id, a created time and an updated time, and who added them and who last changed them, which Accountable keeps (see `accounts.md`). Required fields are marked ★. Everything else is optional.
 
 ### Organization
 

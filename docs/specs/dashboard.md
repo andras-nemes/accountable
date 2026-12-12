@@ -17,7 +17,7 @@ The dashboard shows how sales are going at a glance. All figures come from the d
 5. **Open pipeline by stage:** the total value and expected revenue of each open stage, shown so the stages can be compared at a glance.
 6. **Sales funnel:** the value reaching each stage from New to Won, with the share of the New value that reaches each stage. It covers deals created in the last 12 months. By its stage history, a deal counts towards every stage up to the furthest one it has reached: a deal created straight into Proposal counts towards New and Qualified too, and a lost deal counts up to the stage it reached before it was lost. Won is the value of the deals won.
 7. **Follow-ups:** every overdue follow-up, then every one due in the next 7 days, soonest first. Each shows its description, its contact or deal (linked) and its date, and can be marked done here. Once done, it leaves the list.
-8. **Recent activity:** the 10 newest activities and stage changes across everything, each linked to its record.
+8. **Recent activity:** the 10 newest activities and stage changes across everything, each linked to its record. Each activity shows who added it ("by Priya Shah"), as in a timeline.
 
 Every chart has a text alternative: an accessible name that sums it up, and its figures available as a table for screen readers.
 
