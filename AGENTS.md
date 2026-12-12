@@ -33,6 +33,7 @@ Update `docs/STATUS.md` when you finish a piece of work. Give each figure, such 
 - **Claude Code, when a turn ends (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick`. If it fails, the turn doesn't end: what failed comes back to fix. It blocks once, then lets the turn end, so it can't loop
 - **Claude Code, before a tool runs (`.claude/hooks/protect-env.mjs`):** refuses any edit to a `.env` file, and any shell command that names `.env`. The person who owns the secrets changes `.env` themselves
 - **Claude Code, reviewer subagent's shell (`.claude/hooks/reviewer-read-only.mjs`, in `.claude/agents/reviewer.md`):** lets the reviewer run only shell commands that read, such as `git diff`, `git log`, `git show` and `grep`
+- **CI (`.github/workflows/ci.yml`):** on every push to any branch, one job, `check`: gitleaks across every commit and the working folder first, then Node, uv and `npm run check:quick`. It leaves out the end-to-end tests, so `npm run check` on your computer is the only run of them: run it before each merge
 
 ## Subagents
 
@@ -40,4 +41,3 @@ In `.claude/agents/`, loaded when Claude Code starts:
 
 - **reviewer:** reviews a branch's changes, or a commit, against `docs/REVIEW.md` and reports its findings by severity. It only reads. Runs on Sonnet
 - **ui-check:** checks the running app's pages in the browser with the Playwright MCP server, against the brand skill and `docs/spec.md`, and saves its screenshots in `.playwright-mcp/`. It doesn't change any code. Runs on Sonnet. Start the app first with `npm run dev`
-- **CI (`.github/workflows/ci.yml`):** on every push to any branch, one job, `check`: gitleaks across every commit and the working folder first, then Node, uv and `npm run check`, with the Google Chrome on GitHub's runner. A failed run uploads the Playwright report

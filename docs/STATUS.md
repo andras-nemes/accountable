@@ -46,7 +46,7 @@ Read this first when picking the work up in a new session.
 - **Leave `README.md` alone.** It's the course's guide.
 - **Two TypeScripts.** The frontend type-checks with TypeScript 7, which has no JavaScript API, so typescript-eslint can't use it. The repo root has TypeScript 6.0 just for ESLint: it reads the same language. When typescript-eslint supports 7, drop the root one.
 - **ESLint 10 and jsx-a11y.** jsx-a11y 6.10 says it wants ESLint 9 or older but uses nothing ESLint 10 removed, so `package.json` has an `overrides` entry for its peer range. Remove it when jsx-a11y supports 10.
-- **The dashboard's speed test can fail on a busy laptop.** Here it measures 400–460 ms against its 500 ms target, and over 500 ms when other programs are busy (518 and 569 ms on December 6, 2026). GitHub's runner measures about 210 ms, so CI is the reliable measure of speed. Decided: leave the test and the target as they are, and run the speed tests again on their own (`npx playwright test e2e/performance.spec.ts --project speed --no-deps`) before treating a local failure as a slower app.
+- **The dashboard's speed test can fail on a busy laptop.** Here it measures 400–460 ms against its 500 ms target, and over 500 ms when other programs are busy (518 and 569 ms on December 6, 2026). GitHub's runner measured about 210 ms while CI still ran the end-to-end tests; it no longer does, so a local run is now the only measure. Decided: leave the test and the target as they are, and run the speed tests again on their own (`npx playwright test e2e/performance.spec.ts --project speed --no-deps`) before treating a local failure as a slower app.
 - **The Stop hook adds about 50 seconds to the end of a turn that changed files.** A turn that changed none ends at once. Delete `.git/claude-check-on-stop` to make it check again anyway.
 - **The end-to-end tests use the production build**, where the stylesheet loads in `<head>`. Under `npm run dev` it loads with the app's script, so anything that must happen before the page draws (such as dark mode) needs checking with `npm run dev` too.
 - **Line endings.** `.gitattributes` keeps text files LF on every OS, so Prettier and ruff agree with git. Run `npm run format` if a file comes out with CRLF.
@@ -183,8 +183,7 @@ What the checks changed when they came in:
 
 1. gitleaks 8.30.1, downloaded and checked against its SHA-256, scans every commit on every branch and the working folder before anything else is installed, so a leaked secret fails the run straight away.
 2. Node 26 and uv (the latest, from `astral-sh/setup-uv@v10.4.2`; it has no major-version tags such as `v10`), then `npm ci` and `uv sync --locked`.
-3. `npm run check`. The end-to-end tests use the Google Chrome already on GitHub's Ubuntu runner, not Playwright's Chromium.
-4. If it fails, it uploads `playwright-report/` (Playwright writes an HTML report when `CI` is set) and `test-results/` (traces) as the `playwright-report` artifact, kept for 14 days.
+3. `npm run check:quick`: every check but the end-to-end tests. Since December 12, 2026 CI leaves them out, because they took most of each run's 15 minutes. They run only on your computer, in `npm run check`, so run it before each merge. With them went the step that uploaded the Playwright report when a run failed, and the HTML report `playwright.config.ts` wrote only in CI.
 
 How the hooks were tested (December 6, 2026):
 

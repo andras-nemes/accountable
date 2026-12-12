@@ -1,5 +1,6 @@
 # CI: on every push to any branch, gitleaks first, so a leaked secret fails the run straight
-# away, then `npm run check`, the same checks as on your computer. Uses no secrets.
+# away, then `npm run check:quick`: every check but the end-to-end tests, which took most of each
+# run's time. They run on your computer in `npm run check`. Uses no secrets.
 name: CI
 
 on:
@@ -51,17 +52,5 @@ jobs:
           npm ci
           uv sync --locked
 
-      # The end-to-end tests use the Google Chrome already on GitHub's runner
-      - name: npm run check
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 14
+      - name: npm run check:quick
+        run: npm run check:quick
