@@ -144,7 +144,8 @@ def frontend_route(dist: Path):
 def create_app() -> FastAPI:
     """The app, for the settings in the environment: the local sign-in route only when signing in
     locally, and the built frontend only when `ACCOUNTABLE_STATIC` points at it."""
-    app = FastAPI(title="Accountable", lifespan=lifespan)
+    # No /docs, /redoc or /openapi.json: only the open routes below answer without a token.
+    app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.exception_handler(RequestValidationError)(on_validation_error)
     app.exception_handler(FieldErrors)(on_field_errors)
     app.exception_handler(NotFound)(on_not_found)

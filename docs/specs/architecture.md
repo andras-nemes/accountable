@@ -14,7 +14,7 @@ Part of the Accountable spec. The summary and index are in `docs/spec.md`.
 |---|---|---|---|
 | **Development** | The SQLite file in `data/`, which git ignores (`ACCOUNTABLE_DB`, default `data/accountable.db`) | Local, as a made-up teammate | `npm run dev`, which starts the backend and the frontend and prints the address to open. It never touches Supabase, with or without the settings in `.env` |
 | **The tests** | Databases of their own, in SQLite | Local, as a made-up teammate | `npm test`. They never touch Supabase or the network, with or without the settings in `.env`, and CI needs no secrets |
-| **Like Render, on this computer** | Postgres on Supabase | Supabase | `npm start`, which builds the frontend, runs the migrations, and starts one server for the built frontend and the API. It prints the address to open |
+| **Like Render, on this computer** | Postgres on Supabase | Supabase | `npm start`, which builds the frontend, runs the migrations, and starts one server for the built frontend and the API. It listens on this computer only (127.0.0.1), not the local network, and prints the address to open. Render listens on every address, as it needs |
 | **The web** | Postgres on Supabase | Supabase | Render, the same way as `npm start` |
 
 - **On Render:** one web service on the free plan, described by `render.yaml` in the repo. FastAPI serves the built frontend and the API from one address, the service's onrender.com address. The migrations run each time it starts. It deploys each time CI passes on `main`.
@@ -69,7 +69,7 @@ Deletes follow the delete rules in `records.md`, inside one transaction. Positio
 
 All under `/api`, in JSON. List endpoints take `q`, `sort`, `order`, `page` and `page_size`, and return the rows with the total count.
 
-Every endpoint needs the person's session token, as `Authorization: Bearer <token>`. Without a valid one it gets a 401 with "Sign in to continue". Only two are open to anyone: `GET /health`, for `npm run dev` and Render to see the app is up, and `GET /settings`, which gives the browser how to sign in (Supabase, with its address and publishable key, or local, with the made-up teammates). Neither shows any data. Locally, with `npm run dev` and in the tests, a third is open: `POST /local-sign-in`, which takes a made-up teammate's id and gives back their token. It doesn't exist when the app runs against Supabase.
+Every endpoint needs the person's session token, as `Authorization: Bearer <token>`. Without a valid one it gets a 401 with "Sign in to continue". Only two are open to anyone: `GET /health`, for `npm run dev` and Render to see the app is up, and `GET /settings`, which gives the browser how to sign in (Supabase, with its address and publishable key, or local, with the made-up teammates). Neither shows any data. The API's own description (`/docs`, `/redoc`, `/openapi.json`) isn't served. Locally, with `npm run dev` and in the tests, a third is open: `POST /local-sign-in`, which takes a made-up teammate's id and gives back their token. It doesn't exist when the app runs against Supabase.
 
 Each organization, contact, deal and activity in a response includes who added it and who last changed it, by name, with the times. No request can set them: the backend takes the person from the token.
 

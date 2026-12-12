@@ -78,6 +78,11 @@ def test_an_expired_or_wrong_audience_local_token_is_refused(anonymous_client):
         assert refused(anonymous_client.get("/api/me", headers={"Authorization": f"Bearer {token}"}))
 
 
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_the_api_description_isnt_published(anonymous_client, path):
+    assert anonymous_client.get(path).status_code == 404
+
+
 def test_the_open_routes_answer_signed_out_and_show_no_data(anonymous_client):
     assert anonymous_client.get("/api/health").json() == {"status": "ok"}
     settings = anonymous_client.get("/api/settings").json()
@@ -161,6 +166,19 @@ def test_a_supabase_token_reaches_the_data_and_names_the_person(supabase_app):
 )
 def test_a_bad_supabase_token_is_refused(supabase_app, token):
     assert refused(supabase_app.get("/api/me", headers={"Authorization": f"Bearer {token}"}))
+
+
+class UnreachableKeys(FixedKeys):
+    def key_for(self, _token):
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url")
+
+
+def test_keys_that_cant_be_fetched_answer_503_not_signed_out(supabase_app):
+    """A Supabase or network hiccup mustn't sign the whole team out."""
+    auth.use_supabase_keys(UnreachableKeys())
+    response = supabase_app.get("/api/me", headers={"Authorization": f"Bearer {supabase_token()}"})
+    assert response.status_code == 503
+    assert response.json()["message"] == auth.KEYS_UNAVAILABLE
 
 
 def test_against_supabase_the_settings_give_the_public_key_and_local_sign_in_doesnt_exist(supabase_app):

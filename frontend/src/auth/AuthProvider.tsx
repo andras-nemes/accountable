@@ -38,6 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async function start() {
       try {
         const settings = await api<SignInSettings>('/settings')
+        // Kept straight away, so a session refused on the next request still shows the right
+        // sign-in screen (the teammates when signing in locally).
+        if (!cancelled) setState((current) => ({ ...current, settings }))
         const chosen = await sessionFor(settings)
         session.current = chosen
         connectSession(

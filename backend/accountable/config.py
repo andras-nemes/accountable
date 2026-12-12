@@ -56,6 +56,8 @@ def check_settings() -> None:
             raise SettingsError(
                 "Local sign-in only runs on the local database file. Unset DATABASE_URL, or unset ACCOUNTABLE_AUTH."
             )
+        if os.environ.get("RENDER"):  # Render sets it on every service
+            raise SettingsError("Local sign-in never runs on Render. Unset ACCOUNTABLE_AUTH.")
         return
     missing = [name for name in SUPABASE_SETTINGS if not os.environ.get(name)]
     if missing:

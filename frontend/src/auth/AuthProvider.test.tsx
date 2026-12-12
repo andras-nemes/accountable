@@ -79,6 +79,17 @@ describe('signing in and out', () => {
     expect(localStorage.getItem(LOCAL_TOKEN_KEY)).toBeNull()
   })
 
+  it('shows the right sign-in screen when a session kept from before is refused at once', async () => {
+    localStorage.setItem(LOCAL_TOKEN_KEY, 'stale-token')
+    const refused = new Response(JSON.stringify({ message: 'Sign in to continue', fields: {} }), { status: 401 })
+    mockFetch({ '/api/settings': SETTINGS, '/api/me': () => refused })
+    open()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended. Sign in again.')
+    expect(screen.getByText('Sign in as')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Priya Shah/ })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+  })
+
   it('signs out to the sign-in screen, clearing every cached record', async () => {
     localStorage.setItem(LOCAL_TOKEN_KEY, 'kept-token')
     mockFetch({ '/api/settings': SETTINGS, '/api/me': PRIYA })

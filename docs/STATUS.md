@@ -179,14 +179,23 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
   Two of its findings were there before this change, and are left for a change of their own:
   - **A 15px sideways scroll** on pages tall enough to scroll, with a classic scroll bar. The body's `min-width: 1280px` (from the MVP) is wider than the 1265px the scroll bar leaves.
   - **The funnel's Won bar** cuts off the last digit of "$280,000".
+- **Review against `docs/REVIEW.md` (Deploy, December 12, 2026)**, by the reviewer subagent. Six Important findings, all dealt with:
+  1. A kept local session refused on the first request showed the password form, not the teammates, because the sign-in settings weren't kept yet. They're kept as soon as they load (`AuthProvider.test.tsx` checks it).
+  2. `/docs`, `/redoc` and `/openapi.json` answered without a token. They're off, and `test_auth.py` checks they aren't served.
+  3. When Supabase's signing keys couldn't be fetched, every request got a 401, which would have signed the whole team out. It's a 503 now, which the browser shows as "can't reach".
+  4. The spec said a person removed from Supabase is refused on the next request. Their token keeps working until it expires (an hour by default); the spec now says so, and how to shut someone out at once.
+  5. Render's region was set but not committed: `render.yaml` says `frankfurt`, the nearest Render region to the Supabase project in eu-west-1 (Ireland), committed with these fixes.
+  6. `npm start` listening on 127.0.0.1 only was in this file but not the spec. It's in `architecture.md` now.
+
+  Also from the review: local sign-in now refuses to start on Render (which sets `RENDER`), so it can't run there even with `ACCOUNTABLE_AUTH` set by mistake.
 - **Unit test speed.** The intent asks for every unit test to run in under a second on this computer.
   - **Backend:** every test does, the slowest at about 0.65 seconds, which includes making the template database.
   - **Frontend:** the slowest page tests take about 0.75 seconds alone. In a full parallel run they take 0.83 to 1.01 seconds, depending on what else the computer is doing. The tests that type now do so without a pause between keys (`userEvent.setup({ delay: null })`), which brought one down from 1.15 seconds.
 
 ## Tests
 
-- **Backend (pytest), 218 tests** in `backend/tests/`, one file per area as the plan lists. Every test signs in locally (`conftest.py`), and a guard fails any test that tries to reach another computer.
-- **Frontend (Vitest), 416 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Backend (pytest), 223 tests** in `backend/tests/`, one file per area as the plan lists. Every test signs in locally (`conftest.py`), and a guard fails any test that tries to reach another computer.
+- **Frontend (Vitest), 417 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
 - **End to end (Playwright with Chrome), 95 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).

@@ -20,6 +20,7 @@ from accountable.config import auth_mode, db_path, supabase_url
 from accountable.db import get_engine, users, utcnow
 
 SIGN_IN_MESSAGE = "Sign in to continue"
+KEYS_UNAVAILABLE = "Can't check your sign-in right now. Try again in a moment."
 LOCAL_AUDIENCE = "accountable-local"
 LOCAL_TOKEN_DAYS = 30
 NAME_KEYS = ("display_name", "full_name", "name")
@@ -161,6 +162,10 @@ def _refuse() -> HTTPException:
 def person_from_token(token: str) -> Person:
     try:
         claims = _local_claims(token) if auth_mode() == "local" else _supabase_claims(token)
+    except jwt.PyJWKClientConnectionError as error:
+        # Supabase's keys couldn't be fetched: not the person's fault, so not a signed-out 401,
+        # which would end everyone's session. The browser treats 503 as "can't reach".
+        raise HTTPException(status_code=503, detail=KEYS_UNAVAILABLE) from error
     except (jwt.PyJWTError, KeyError) as error:
         raise _refuse() from error
     return Person(id=str(claims["sub"]), email=claims.get("email") or "", name=name_from_claims(claims))

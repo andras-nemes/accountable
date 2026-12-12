@@ -52,7 +52,7 @@ def test_db(tmp_path, monkeypatch):
     guard_test_db(path)
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     monkeypatch.setenv("ACCOUNTABLE_AUTH", "local")
-    for name in (*SUPABASE_SETTINGS, "ACCOUNTABLE_STATIC"):
+    for name in (*SUPABASE_SETTINGS, "ACCOUNTABLE_STATIC", "RENDER"):
         monkeypatch.delenv(name, raising=False)
     from accountable import auth
 

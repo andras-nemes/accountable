@@ -32,6 +32,12 @@ def test_local_sign_in_refuses_to_start_with_a_database_address(monkeypatch):
         check_settings()
 
 
+def test_local_sign_in_refuses_to_start_on_render(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    with pytest.raises(SettingsError, match="never runs on Render"):
+        check_settings()
+
+
 def test_the_app_wont_start_without_the_settings(engine, monkeypatch):
     supabase_mode(monkeypatch)
     from accountable.main import create_app
