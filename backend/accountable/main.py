@@ -1,28 +1,37 @@
-"""The FastAPI app: the routers under /api, errors as {message, fields}, and a new database
-created and filled with the sample data on startup."""
+"""The FastAPI app: the routers under /api, each behind the sign-in check, errors as
+{message, fields}, the migrations and a new database's sample data on startup, and, under
+`npm start` and on Render, the built frontend."""
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
-from accountable.config import db_path
-from accountable.db import create_all, get_engine
-from accountable.routers import activities, contacts, dashboard, deals, options, organizations, pipeline
+from accountable import auth
+from accountable.config import (
+    SettingsError,
+    auth_mode,
+    check_settings,
+    static_dir,
+    supabase_publishable_key,
+    supabase_url,
+)
+from accountable.db import get_engine, migrate
+from accountable.routers import activities, contacts, dashboard, deals, me, options, organizations, pipeline
 from accountable.schemas import FieldErrors, NotFound, field_errors
 
 log = logging.getLogger("accountable")
 
 
 def prepare_database() -> bool:
-    """Creates the tables. A new database gets the sample data. Returns True if it was new."""
-    path = db_path()
-    is_new = not path.exists()
-    engine = get_engine(path)
-    create_all(engine)
+    """Runs the migrations. A new database gets the sample data. Returns True if it was new."""
+    engine = get_engine()
+    is_new = migrate(engine)
     if is_new:
         from accountable.seed.sample import load_sample
 
@@ -30,38 +39,49 @@ def prepare_database() -> bool:
     return is_new
 
 
+def check_startup() -> None:
+    """Refuses to start with settings that can't work, or that could put local sign-in on the web."""
+    check_settings()
+    if auth_mode() == "supabase":
+        try:
+            auth.supabase_keys().check()
+        except Exception as error:
+            raise SettingsError(
+                "Couldn't read the Supabase project's signing keys. Check SUPABASE_URL, and that the project "
+                "uses signing keys (Supabase dashboard, Settings, JWT Keys)."
+            ) from error
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    try:
+        check_startup()
+    except SettingsError as error:
+        log.error("Accountable can't start: %s", error)
+        raise
     prepare_database()
     yield
-
-
-app = FastAPI(title="Accountable", lifespan=lifespan)
 
 
 def problem(status: int, message: str, fields: dict | None = None) -> JSONResponse:
     return JSONResponse(status_code=status, content={"message": message, "fields": fields or {}})
 
 
-@app.exception_handler(RequestValidationError)
 async def on_validation_error(_request: Request, exc: RequestValidationError):
     fields = field_errors(exc.errors())
     message = next(iter(fields.values())) if len(fields) == 1 else "Check the highlighted fields"
     return problem(422, message, fields)
 
 
-@app.exception_handler(FieldErrors)
 async def on_field_errors(_request: Request, exc: FieldErrors):
     message = next(iter(exc.fields.values())) if len(exc.fields) == 1 else exc.message
     return problem(422, message, exc.fields)
 
 
-@app.exception_handler(NotFound)
 async def on_not_found(_request: Request, exc: NotFound):
     return problem(404, exc.message)
 
 
-@app.exception_handler(HTTPException)
 async def on_http_error(_request: Request, exc: HTTPException):
     message = exc.detail if isinstance(exc.detail, str) else "Something went wrong"
     if exc.status_code == 404:
@@ -69,16 +89,80 @@ async def on_http_error(_request: Request, exc: HTTPException):
     return problem(exc.status_code, message)
 
 
-@app.exception_handler(Exception)
 async def on_error(_request: Request, exc: Exception):
     log.exception("Unexpected error", exc_info=exc)
     return problem(500, "Something went wrong while saving. Try again.")
 
 
-@app.get("/api/health")
+# ---------- The open routes: no sign-in needed, and no data in them ----------
+
+
 def health() -> dict:
     return {"status": "ok"}
 
 
-for router in (organizations, contacts, deals, activities, pipeline, dashboard, options):
-    app.include_router(router.router, prefix="/api")
+def settings() -> dict:
+    """How the browser signs in. The publishable key is public by design."""
+    if auth_mode() == "local":
+        from accountable.seed.teammates import TEAMMATES
+
+        return {"auth": "local", "teammates": [{"id": t["id"], "name": t["name"]} for t in TEAMMATES]}
+    return {"auth": "supabase", "supabase_url": supabase_url(), "publishable_key": supabase_publishable_key()}
+
+
+class LocalSignIn(BaseModel):
+    user_id: str
+
+
+def local_sign_in(body: LocalSignIn) -> dict:
+    """A made-up teammate's token. The route only exists when signing in locally."""
+    try:
+        return {"token": auth.local_token(body.user_id)}
+    except ValueError as error:
+        raise FieldErrors({"user_id": "Choose a teammate"}) from error
+
+
+# ---------- The built frontend, under `npm start` and on Render ----------
+
+
+def frontend_route(dist: Path):
+    """Serves the built files, and index.html for any other address outside /api, so the
+    frontend's own addresses work after a refresh."""
+    index = dist / "index.html"
+
+    def frontend(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404)
+        file = (dist / path).resolve()
+        if path and file.is_file() and file.is_relative_to(dist):
+            return FileResponse(file)
+        return FileResponse(index)
+
+    return frontend
+
+
+def create_app() -> FastAPI:
+    """The app, for the settings in the environment: the local sign-in route only when signing in
+    locally, and the built frontend only when `ACCOUNTABLE_STATIC` points at it."""
+    app = FastAPI(title="Accountable", lifespan=lifespan)
+    app.exception_handler(RequestValidationError)(on_validation_error)
+    app.exception_handler(FieldErrors)(on_field_errors)
+    app.exception_handler(NotFound)(on_not_found)
+    app.exception_handler(HTTPException)(on_http_error)
+    app.exception_handler(Exception)(on_error)
+
+    app.add_api_route("/api/health", health, methods=["GET"])
+    app.add_api_route("/api/settings", settings, methods=["GET"])
+    if auth_mode() == "local":
+        app.add_api_route("/api/local-sign-in", local_sign_in, methods=["POST"])
+
+    for router in (organizations, contacts, deals, activities, pipeline, dashboard, options, me):
+        app.include_router(router.router, prefix="/api", dependencies=[Depends(auth.current_person)])
+
+    dist = static_dir()
+    if dist is not None:
+        app.add_api_route("/{path:path}", frontend_route(dist), methods=["GET"], include_in_schema=False)
+    return app
+
+
+app = create_app()

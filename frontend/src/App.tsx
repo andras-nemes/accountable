@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { ApiError } from './api/client'
+import { AuthProvider } from './auth/AuthProvider'
+import { RequireSignIn } from './auth/RequireSignIn'
 import { AppShell, PageHeader } from './components/AppShell'
 import { EmptyState } from './components/States'
 import { ToastProvider } from './components/Toasts'
@@ -61,24 +63,28 @@ function NotFoundPage() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <BrowserRouter>
-          <DocumentTitle />
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="organizations" element={<OrganizationsPage />} />
-              <Route path="organizations/:id" element={<OrganizationPage />} />
-              <Route path="contacts" element={<ContactsPage />} />
-              <Route path="contacts/:id" element={<ContactPage />} />
-              <Route path="deals" element={<DealsPage />} />
-              <Route path="deals/:id" element={<DealPage />} />
-              <Route path="pipeline" element={<PipelinePage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </ToastProvider>
+      <AuthProvider>
+        <RequireSignIn>
+          <ToastProvider>
+            <BrowserRouter>
+              <DocumentTitle />
+              <Routes>
+                <Route element={<AppShell />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="organizations" element={<OrganizationsPage />} />
+                  <Route path="organizations/:id" element={<OrganizationPage />} />
+                  <Route path="contacts" element={<ContactsPage />} />
+                  <Route path="contacts/:id" element={<ContactPage />} />
+                  <Route path="deals" element={<DealsPage />} />
+                  <Route path="deals/:id" element={<DealPage />} />
+                  <Route path="pipeline" element={<PipelinePage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </ToastProvider>
+        </RequireSignIn>
+      </AuthProvider>
     </QueryClientProvider>
   )
 }

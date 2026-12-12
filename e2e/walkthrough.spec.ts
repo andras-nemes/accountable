@@ -17,7 +17,8 @@ async function snap(page: Page, name: string) {
   await page.screenshot({ path: `docs/walkthrough/${String(shot).padStart(2, '0')}-${name}.png`, fullPage: true })
 }
 
-const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
+const nav = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
 
 test('a walk through every section and action', async ({ page }) => {
   // 1. The dashboard.
@@ -121,10 +122,25 @@ test('a walk through every section and action', async ({ page }) => {
   await expect(page.getByTestId('recent-activity')).toContainText('Moved from New to Won')
   await page.getByRole('tab', { name: /Today/ }).click()
   await snap(page, 'dashboard-after-the-day')
-  await page.getByRole('checkbox', { name: 'Mark as done: Intro call. Interested in guest wifi for two hotels.' }).click()
-  await expect(page.getByRole('tabpanel').getByText('Intro call. Interested in guest wifi for two hotels.')).toHaveCount(0)
+  await page
+    .getByRole('checkbox', { name: 'Mark as done: Intro call. Interested in guest wifi for two hotels.' })
+    .click()
+  await expect(
+    page.getByRole('tabpanel').getByText('Intro call. Interested in guest wifi for two hotels.'),
+  ).toHaveCount(0)
   await nav(page, 'Contacts')
   await search(page, 'Search contacts', 'noor')
   await expect(page.getByRole('row', { name: 'Noor Haddad' })).toContainText('Customer')
   await snap(page, 'contact-now-a-customer')
+
+  // Who added her, on her page, then the user menu, then signing out to the sign-in screen.
+  await page.getByRole('row', { name: 'Noor Haddad' }).click()
+  await expect(page.getByText(/Added by .+ on /)).toBeVisible()
+  await snap(page, 'contact-page-added-by')
+  await page.getByRole('button', { name: 'Account: Priya Shah' }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeVisible()
+  await snap(page, 'user-menu')
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page.getByText('Sign in as')).toBeVisible()
+  await snap(page, 'sign-in')
 })

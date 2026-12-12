@@ -8,6 +8,7 @@ so forms can check before saving; `testdata/validation_cases.json` keeps the two
 import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal, LiteralString
 from urllib.parse import urlsplit
 
@@ -374,6 +375,8 @@ def to_json(row) -> dict:
             result[key] = iso_utc(value)
         elif isinstance(value, date):
             result[key] = value.isoformat()
+        elif isinstance(value, Decimal):  # Postgres gives sums as Decimal
+            result[key] = int(value) if value == value.to_integral_value() else float(value)
         else:
             result[key] = value
     return result

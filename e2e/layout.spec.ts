@@ -1,4 +1,4 @@
-import { expect, freshData, TODAY, test, type Page } from './fixtures'
+import { authHeaders, expect, freshData, TODAY, test, type Page } from './fixtures'
 import { search, startInDarkMode } from './helpers'
 
 /**
@@ -9,7 +9,8 @@ freshData({ large: true })
 test.use({ viewport: { width: 1280, height: 900 } })
 
 // Where the figures are: totals, column headers, cards and table cells
-const FIGURES = '.hero .big, .hero .mid, .blk .v, .blk .e, .figs .v, .ch .v, .ch .n, .card .r1, .sumbar p, .hfun .t i, table.data td'
+const FIGURES =
+  '.hero .big, .hero .mid, .blk .v, .blk .e, .figs .v, .ch .v, .ch .n, .card .r1, .sumbar p, .hfun .t i, table.data td'
 
 /** Runs in the page: each figure that is wider than its box, or has a part sticking out of it. */
 function overflowing(selector: string) {
@@ -38,25 +39,36 @@ async function expectEverythingFits(page: Page, path: string) {
 for (const mode of ['light', 'dark'] as const) {
   test(`every section fits a 1280px screen with the large data, in ${mode} mode`, async ({ page }) => {
     if (mode === 'dark') await startInDarkMode(page)
-    for (const path of ['/', '/pipeline', '/organizations', '/contacts', '/deals']) await expectEverythingFits(page, path)
+    for (const path of ['/', '/pipeline', '/organizations', '/contacts', '/deals'])
+      await expectEverythingFits(page, path)
   })
 }
 
 test('long names, websites and emails wrap, so every column and button stays in view', async ({ page }) => {
   const long = 'northernhighlandsrenewableenergycooperative'
   const post = async (path: string, data: object) => {
-    const response = await page.request.post(`/api${path}`, { data })
+    const response = await page.request.post(`/api${path}`, { data, headers: authHeaders() })
     expect(response.ok(), `POST ${path}`).toBe(true)
     return (await response.json()) as { id: number }
   }
-  const org = await post('/organizations', { name: `${long} Ltd`, website: `https://www.${long}.co.uk`, industry: 'Energy' })
+  const org = await post('/organizations', {
+    name: `${long} Ltd`,
+    website: `https://www.${long}.co.uk`,
+    industry: 'Energy',
+  })
   const contact = await post('/contacts', {
     name: 'Bartholomew Wolfeschlegelsteinhausenbergerdorff',
     email: `bartholomew.wolfeschlegelsteinhausenbergerdorff@${long}.co.uk`,
     organization_id: org.id,
     status: 'lead',
   })
-  await post(`/deals?today=${TODAY}`, { name: `${long} rollout`, organization_id: org.id, contact_id: contact.id, stage: 'new', value: 1000 })
+  await post(`/deals?today=${TODAY}`, {
+    name: `${long} rollout`,
+    organization_id: org.id,
+    contact_id: contact.id,
+    stage: 'new',
+    value: 1000,
+  })
 
   for (const [path, label] of [
     ['/organizations', 'Search organizations'],

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddedBy } from '../components/AddedBy'
 import { Link, useNavigate } from 'react-router'
 import { useContact, useSaveRecord, useTimeline } from '../api/queries'
 import { PageHeader } from '../components/AppShell'
@@ -72,6 +73,7 @@ export function ContactPage() {
                 ['Phone', contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : null],
               ]}
             />
+            <AddedBy record={contact} />
           </section>
           <section className="panel" aria-labelledby="deals-heading">
             <h2 id="deals-heading">

@@ -2,7 +2,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
+import { AuthContext, type AuthValue } from '../auth/context'
 import { ToastProvider } from '../components/Toasts'
+
+/** Signed in as Priya Shah, locally, as every page and component test starts. */
+export function signedIn(overrides: Partial<AuthValue> = {}): AuthValue {
+  return {
+    status: 'signedIn',
+    person: { id: 'local-priya', email: 'priya.shah@example.com', name: 'Priya Shah' },
+    settings: { auth: 'local', teammates: [{ id: 'local-priya', name: 'Priya Shah' }] },
+    endedMessage: null,
+    error: null,
+    signIn: vi.fn(async () => {}),
+    signOut: vi.fn(async () => {}),
+    retry: vi.fn(),
+    ...overrides,
+  }
+}
 
 export function makeTestClient() {
   return new QueryClient({
@@ -10,14 +26,24 @@ export function makeTestClient() {
   })
 }
 
-export function renderWithProviders(ui: ReactElement, { client = makeTestClient(), route = '/' } = {}) {
+export function renderWithProviders(
+  ui: ReactElement,
+  {
+    client = makeTestClient(),
+    route = '/',
+    auth = signedIn(),
+  }: { client?: QueryClient; route?: string; auth?: AuthValue } = {},
+) {
   return {
     client,
+    auth,
     ...render(
       <QueryClientProvider client={client}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-        </ToastProvider>
+        <AuthContext.Provider value={auth}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>
       </QueryClientProvider>,
     ),
   }

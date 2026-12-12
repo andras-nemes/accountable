@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from accountable.repo import activities as repo
 from accountable.repo import deletes
-from accountable.routers.deps import Db, Listing
+from accountable.routers.deps import Db, Listing, Me
 from accountable.schemas import ActivityIn, ActivityPatch
 
 router = APIRouter(prefix="/activities", tags=["activities"])
@@ -14,8 +14,8 @@ def list_activities(db: Db, params: Listing, contact_id: int | None = None, deal
 
 
 @router.post("", status_code=201)
-def create_activity(db: Db, data: ActivityIn):
-    return repo.create_activity(db, data)
+def create_activity(db: Db, data: ActivityIn, me: Me):
+    return repo.create_activity(db, data, me.id)
 
 
 @router.get("/{activity_id}")
@@ -24,8 +24,8 @@ def get_activity(db: Db, activity_id: int):
 
 
 @router.patch("/{activity_id}")
-def update_activity(db: Db, activity_id: int, patch: ActivityPatch):
-    return repo.update_activity(db, activity_id, patch)
+def update_activity(db: Db, activity_id: int, patch: ActivityPatch, me: Me):
+    return repo.update_activity(db, activity_id, patch, me.id)
 
 
 @router.delete("/{activity_id}", status_code=204)

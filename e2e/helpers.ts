@@ -23,13 +23,15 @@ export async function search(page: Page, label: string, text: string) {
       { timeout: 2_000 },
     )
     .catch(() => null)
-  await page.getByRole('searchbox', { name: label }).fill(text)
+  await page.getByRole('searchbox', { name: label, exact: true }).fill(text)
   await answered
   await expect(page.locator('table[aria-busy="true"]')).toHaveCount(0)
 }
 
 export async function rowNames(page: Page, tableName: string): Promise<string[]> {
-  return table(page, tableName).locator('tbody tr').evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? ''))
+  return table(page, tableName)
+    .locator('tbody tr')
+    .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? ''))
 }
 
 export function dialog(page: Page, name: string | RegExp) {

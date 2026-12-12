@@ -16,6 +16,7 @@ from sqlalchemy import Engine, insert
 
 from accountable.db import activities, contacts, deals, organizations, stage_changes
 from accountable.positions import GAP
+from accountable.seed.teammates import add_teammates, shared_out
 from accountable.stages import FUNNEL_STAGES, OPEN_STAGES, USUAL_PROBABILITY
 
 ORGANIZATIONS = [
@@ -436,7 +437,10 @@ def build(today: date) -> Builder:
 
 
 def write(engine: Engine, b: Builder) -> None:
+    """Writes the rows in one transaction, with the made-up teammates as who added and last
+    changed each record."""
     with engine.begin() as conn:
+        add_teammates(conn)
         for table, rows in (
             (organizations, b.orgs),
             (contacts, b.people),
@@ -444,6 +448,8 @@ def write(engine: Engine, b: Builder) -> None:
             (stage_changes, b.changes),
             (activities, b.notes),
         ):
+            if table is not stage_changes:
+                rows = [{**row, **shared_out(i)} for i, row in enumerate(rows)]
             if rows:
                 conn.execute(insert(table), rows)
 

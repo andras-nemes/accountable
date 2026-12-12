@@ -34,7 +34,7 @@ describe('the record forms', () => {
 
   it("can't be saved with a required field empty, and the first error gets the focus", async () => {
     const onSave = vi.fn()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderWithProviders(<DealForm onSave={onSave} onCancel={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Add deal' }))
     const name = screen.getByRole('textbox', { name: /^Name/ })
@@ -48,7 +48,7 @@ describe('the record forms', () => {
 
   it('saves a valid organization with the website normalized', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined)
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderWithProviders(<OrganizationForm onSave={onSave} onCancel={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Kestrel Logistics')
     await user.type(screen.getByRole('textbox', { name: /^Website/ }), 'kestrel.com')
@@ -67,7 +67,7 @@ describe('the record forms', () => {
     const onSave = vi
       .fn()
       .mockRejectedValue(new ApiError(422, 'Enter a valid email address', { email: 'Enter a valid email address' }))
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderWithProviders(<ContactForm onSave={onSave} onCancel={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Priya Shah')
     await user.type(screen.getByRole('textbox', { name: /^Email/ }), 'priya@pp.com')
@@ -79,7 +79,7 @@ describe('the record forms', () => {
 
   it('shows a message when saving fails for another reason', async () => {
     const onSave = vi.fn().mockRejectedValue(new ApiError(0, "Can't reach Accountable. Is it running?"))
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderWithProviders(<OrganizationForm onSave={onSave} onCancel={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Kestrel')
     await user.click(screen.getByRole('button', { name: 'Add organization' }))
@@ -88,7 +88,7 @@ describe('the record forms', () => {
 
   it('asks for a contact or deal when logging from the dashboard', async () => {
     const onSave = vi.fn()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     renderWithProviders(<ActivityForm onSave={onSave} onCancel={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'Called about pricing')
     await user.click(screen.getByRole('button', { name: 'Log activity' }))

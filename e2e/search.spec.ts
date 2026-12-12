@@ -42,3 +42,24 @@ test('Find a deal narrows the board to matching cards', async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Find a deal' }).fill('')
   await expect(column(page, 'new').locator('li.card')).toHaveCount(3)
 })
+
+test('the header search is on every page, and finds each kind of record by part of a name in any case', async ({
+  page,
+}) => {
+  const searches: [string, RegExp][] = [
+    ['KESTR', /^Kestrel Logistics/],
+    ['okaf', /^Dana Okafor/],
+    ['Scann', /^Warehouse scanners/],
+  ]
+  for (const path of ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/organizations/1']) {
+    await page.goto(path)
+    const box = page
+      .locator('header.page-header')
+      .getByRole('searchbox', { name: 'Search organizations, contacts and deals' })
+    await expect(box).toBeVisible()
+    for (const [text, name] of searches) {
+      await box.fill(text)
+      await expect(page.getByRole('region', { name: 'Search results' }).getByRole('link', { name })).toBeVisible()
+    }
+  }
+})

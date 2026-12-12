@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { AddedBy } from '../components/AddedBy'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { errorMessage } from '../api/client'
@@ -124,6 +125,7 @@ export function DealPage() {
               ],
             ]}
           />
+          <AddedBy record={deal} />
           <div style={{ marginTop: 18 }}>
             <MoveToStageMenu dealName={deal.name} stage={deal.stage} onMove={move} />
           </div>

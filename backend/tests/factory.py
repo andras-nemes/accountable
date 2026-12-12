@@ -8,17 +8,25 @@ from accountable.db import activities, contacts, deals, organizations, stage_cha
 from accountable.stages import USUAL_PROBABILITY
 
 T0 = datetime(2026, 1, 1, 9, 0)
+BY = "local-priya"  # a made-up teammate, in every test database
+
+
+def _people(values: dict) -> dict:
+    """Who added the record and who last changed it: Priya Shah unless the test says otherwise."""
+    values.setdefault("created_by", BY)
+    values.setdefault("updated_by", values["created_by"])
+    return values
 
 
 def org(engine, name="Kestrel Logistics", **values):
     with engine.begin() as conn:
-        return conn.execute(insert(organizations).values(name=name, **values)).inserted_primary_key[0]
+        return conn.execute(insert(organizations).values(name=name, **_people(values))).inserted_primary_key[0]
 
 
 def contact(engine, name="Dana Okafor", **values):
     with engine.begin() as conn:
         return conn.execute(
-            insert(contacts).values(name=name, status=values.pop("status", "lead"), **values)
+            insert(contacts).values(name=name, status=values.pop("status", "lead"), **_people(values))
         ).inserted_primary_key[0]
 
 
@@ -30,7 +38,7 @@ def deal(engine, name="Warehouse scanners", stage="new", value=10_000, history=N
     with engine.begin() as conn:
         deal_id = conn.execute(
             insert(deals).values(
-                name=name, stage=stage, value=value, created_at=created_at, updated_at=created_at, **values
+                name=name, stage=stage, value=value, created_at=created_at, updated_at=created_at, **_people(values)
             )
         ).inserted_primary_key[0]
         steps = history or [(stage, created_at)]
@@ -46,7 +54,9 @@ def deal(engine, name="Warehouse scanners", stage="new", value=10_000, history=N
 def activity(engine, description="Called about pricing", type="call", occurred_at=None, **values):
     with engine.begin() as conn:
         return conn.execute(
-            insert(activities).values(type=type, description=description, occurred_at=occurred_at or T0, **values)
+            insert(activities).values(
+                type=type, description=description, occurred_at=occurred_at or T0, **_people(values)
+            )
         ).inserted_primary_key[0]
 
 

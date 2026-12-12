@@ -7,6 +7,12 @@ export interface Ref {
   name: string
 }
 
+/** A person, by their Supabase user id (or a made-up teammate's), and their name. */
+export interface PersonRef {
+  id: string
+  name: string
+}
+
 export interface Page<T> {
   items: T[]
   total: number
@@ -30,6 +36,9 @@ export interface Organization {
   notes: string | null
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it */
+  created_by: PersonRef
+  updated_by: PersonRef
 }
 
 export interface OrganizationRow extends Organization {
@@ -71,6 +80,9 @@ export interface Contact {
   organization: Ref | null
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it */
+  created_by: PersonRef
+  updated_by: PersonRef
 }
 
 export interface ContactDetail extends Contact {
@@ -90,6 +102,9 @@ export interface Deal {
   contact: Ref | null
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it */
+  created_by: PersonRef
+  updated_by: PersonRef
 }
 
 export interface Activity {
@@ -103,6 +118,9 @@ export interface Activity {
   deal: Ref | null
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it */
+  created_by: PersonRef
+  updated_by: PersonRef
 }
 
 export interface ActivityEntry extends Activity {

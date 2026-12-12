@@ -11,7 +11,7 @@ tested alone.
 
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import Connection, Engine, and_, case, func, select
+from sqlalchemy import Connection, Engine, and_, case, extract, func, select
 
 from accountable.db import activities, deals, stage_changes
 from accountable.repo import activities as activity_repo
@@ -43,13 +43,19 @@ def _closed_in_window(stage: str, today: date):
 
 
 def monthly_won(conn: Connection, today: date) -> list[dict]:
-    month_key = func.strftime("%Y-%m", deals.c.close_date)
+    # extract() runs on SQLite and Postgres alike, where strftime() is SQLite's own.
+    year, month = extract("year", deals.c.close_date), extract("month", deals.c.close_date)
     rows = conn.execute(
-        select(month_key.label("month"), func.count().label("count"), func.sum(deals.c.value).label("value"))
+        select(
+            year.label("year"),
+            month.label("month"),
+            func.count().label("count"),
+            func.sum(deals.c.value).label("value"),
+        )
         .where(_closed_in_window("won", today))
-        .group_by(month_key)
+        .group_by(year, month)
     ).all()
-    found = {row.month: row for row in rows}
+    found = {f"{int(row.year):04d}-{int(row.month):02d}": row for row in rows}
     result = []
     for first in months(today):
         key = first.strftime("%Y-%m")
@@ -100,7 +106,7 @@ def open_by_stage(conn: Connection) -> list[dict]:
             "label": LABELS[stage],
             "count": rows[stage].count if stage in rows else 0,
             "value": int(rows[stage].value) if stage in rows else 0,
-            "expected": rows[stage].weighted / 100 if stage in rows else 0,
+            "expected": float(rows[stage].weighted) / 100 if stage in rows else 0,
         }
         for stage in OPEN_STAGES
     ]

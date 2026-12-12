@@ -6,7 +6,7 @@ from sqlalchemy import Connection, Engine, case, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import get_row, insert_row, ref
+from accountable.repo.common import added, get_row, insert_row, join_people, people_columns, ref, shape_people
 from accountable.schemas import ContactIn, ContactPatch, FieldErrors, to_json
 from accountable.stages import is_late
 
@@ -24,14 +24,17 @@ def check_organization(conn: Connection, organization_id: int | None) -> None:
 def _base_query():
     return select(
         *contacts.c,
+        *people_columns(),
         organizations.c.name.label("organization_name"),
-    ).select_from(contacts.outerjoin(organizations, organizations.c.id == contacts.c.organization_id))
+    ).select_from(
+        join_people(contacts.outerjoin(organizations, organizations.c.id == contacts.c.organization_id), contacts)
+    )
 
 
 def _shape(row) -> dict:
     data = to_json(row)
     data["organization"] = ref(data.pop("organization_id"), data.pop("organization_name"))
-    return data
+    return shape_people(data)
 
 
 def list_contacts(engine: Engine, params: ListParams, status: str | None = None) -> dict:
@@ -82,19 +85,19 @@ def _get(conn: Connection, contact_id: int) -> dict:
     return _shape(row)
 
 
-def create_contact(engine: Engine, data: ContactIn) -> dict:
+def create_contact(engine: Engine, data: ContactIn, by: str) -> dict:
     with engine.begin() as conn:
         check_organization(conn, data.organization_id)
-        new_id = insert_row(conn, contacts, **data.model_dump())
+        new_id = insert_row(conn, contacts, **data.model_dump(), **added(by))
         return _get(conn, new_id)
 
 
-def update_contact(engine: Engine, contact_id: int, patch: ContactPatch) -> dict:
+def update_contact(engine: Engine, contact_id: int, patch: ContactPatch, by: str) -> dict:
     values = patch.model_dump(include=patch.model_fields_set)
     with engine.begin() as conn:
         get_row(conn, contacts, contact_id)
         if "organization_id" in values:
             check_organization(conn, values["organization_id"])
         if values:
-            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
+            conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_by=by))
         return _get(conn, contact_id)

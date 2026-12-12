@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, Query
 from sqlalchemy import Engine
 
+from accountable.auth import Person, current_person
 from accountable.db import get_engine
 from accountable.listing import DEFAULT_PAGE_SIZE, ListParams
 from accountable.schemas import FieldErrors
@@ -36,3 +37,4 @@ def list_params(
 Db = Annotated[Engine, Depends(engine)]
 Today = Annotated[date, Depends(today)]
 Listing = Annotated[ListParams, Depends(list_params)]
+Me = Annotated[Person, Depends(current_person)]

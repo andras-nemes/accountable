@@ -68,8 +68,8 @@ def board(engine: Engine, today: date) -> dict:
                 "stage": stage,
                 "label": LABELS[stage],
                 "count": count,
-                "value": total.value if total else 0,
-                "expected": (total.weighted / 100) if total else 0,
+                "value": int(total.value) if total else 0,
+                "expected": (float(total.weighted) / 100) if total else 0,
                 "deals": cards[stage],
                 "more": max(0, count - len(cards[stage])),
             }
@@ -80,8 +80,8 @@ def board(engine: Engine, today: date) -> dict:
         "columns": columns,
         "open": {
             "count": sum(total.count for total in open_totals),
-            "value": sum(total.value for total in open_totals),
-            "expected": sum(total.weighted / 100 for total in open_totals),
+            "value": sum(int(total.value) for total in open_totals),
+            "expected": sum(float(total.weighted) / 100 for total in open_totals),
             "late": sum(1 for stage in OPEN_STAGES for deal in cards[stage] if deal["late"]),
         },
     }

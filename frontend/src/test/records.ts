@@ -13,6 +13,8 @@ import type {
 } from '../api/types'
 
 const CREATED = '2026-11-01T10:00:00Z'
+export const PRIYA = { id: 'local-priya', name: 'Priya Shah' }
+export const TOM = { id: 'local-tom', name: 'Tom Ellis' }
 
 export function page<T>(items: T[], total = items.length): Page<T> {
   return { items, total, page: 1, page_size: 25 }
@@ -27,6 +29,8 @@ export function organizationRow(overrides: Partial<OrganizationRow> = {}): Organ
     notes: null,
     created_at: CREATED,
     updated_at: CREATED,
+    created_by: PRIYA,
+    updated_by: PRIYA,
     contacts: 2,
     open_deals: 1,
     open_value: 18000,
@@ -43,6 +47,8 @@ export function organizationDetail(overrides: Partial<OrganizationDetail> = {}):
     notes: 'Prefers calls\nafter 10am',
     created_at: CREATED,
     updated_at: CREATED,
+    created_by: PRIYA,
+    updated_by: PRIYA,
     contacts: [
       { id: 16, name: 'Tom Becker', job_title: 'Operations lead', email: 'tom@kestrel.example', status: 'customer' },
     ],
@@ -73,6 +79,8 @@ export function contact(overrides: Partial<Contact> = {}): Contact {
     organization: { id: 7, name: 'Kestrel Logistics' },
     created_at: CREATED,
     updated_at: CREATED,
+    created_by: PRIYA,
+    updated_by: PRIYA,
     ...overrides,
   }
 }
@@ -95,6 +103,8 @@ export function deal(overrides: Partial<Deal> = {}): Deal {
     contact: { id: 16, name: 'Tom Becker' },
     created_at: CREATED,
     updated_at: CREATED,
+    created_by: PRIYA,
+    updated_by: PRIYA,
     ...overrides,
   }
 }
@@ -113,6 +123,8 @@ export function activityEntry(overrides: Partial<ActivityEntry> = {}): ActivityE
     deal: { id: 9, name: 'Warehouse scanners' },
     created_at: CREATED,
     updated_at: CREATED,
+    created_by: PRIYA,
+    updated_by: PRIYA,
     ...overrides,
   }
 }

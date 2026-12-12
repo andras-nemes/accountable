@@ -31,9 +31,11 @@ export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
                     {e.kind === 'activity' && <span className="sr-only">{TYPE_LABELS[e.type]}: </span>}
                     {e.description}
                   </p>
-                  {to && (
+                  {(to || e.kind === 'activity') && (
                     <p className="s">
-                      <Link to={to}>{on}</Link>
+                      {to && <Link to={to}>{on}</Link>}
+                      {to && e.kind === 'activity' && ' · '}
+                      {e.kind === 'activity' && <>by {e.created_by.name}</>}
                     </p>
                   )}
                 </div>

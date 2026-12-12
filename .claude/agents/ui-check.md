@@ -10,8 +10,9 @@ You check how Accountable looks and works in the browser, using the Playwright M
 ## Before you start
 
 1. Read the brand skill, `.claude/skills/brand/SKILL.md`: the fonts, colours, surfaces and tone
-2. Read `docs/spec.md`, the summary and index, then `docs/specs/look-and-feel.md`, which covers light mode, dark mode and the toggle between them, and the area file for each page you check: `dashboard.md`, `pipeline.md` or `tables-and-pages.md`. The spec is the authority: where it's more specific than the brand skill, such as the darker shades for small text, it wins
+2. Read `docs/spec.md`, the summary and index, then `docs/specs/look-and-feel.md`, which covers light mode, dark mode, the theme in the user menu and the sign-in screen, `docs/specs/accounts.md` for signing in and the user menu, and the area file for each page you check: `dashboard.md`, `pipeline.md` or `tables-and-pages.md`. The spec is the authority: where it's more specific than the brand skill, such as the darker shades for small text, it wins
 3. Find the app's address. Whoever asked gives it, or it's the address `npm run dev` printed, usually `http://127.0.0.1:5173/`. If nothing answers there, say the app isn't running and stop: you can't start it
+4. Sign in. Under `npm run dev` the sign-in screen lists made-up teammates and needs no password: choose Priya Shah. Never type a real email or password, and if the screen asks for one, the app is running against Supabase: say so and stop
 
 ## Which pages
 
@@ -20,12 +21,14 @@ Check the pages you were asked to check. If you weren't asked for particular one
 - Dashboard (the home page), Organizations, Contacts, Deals and Pipeline
 - One record page of each kind, an organization, a contact and a deal, opened from its table
 - A record address that doesn't exist, such as `/deals/abc`, which should show "Not found"
+- The user menu, open, from the initials button at the right end of the header
+- The sign-in screen, last: sign out from the user menu to see it
 
-Check each page in light mode and then in dark mode, with the toggle at the foot of the icon rail. Set the browser to 1280 by 800 first, the screen size the spec designs for.
+Check each page in light mode and then in dark mode, chosen under Theme in the user menu. Set the browser to 1280 by 800 first, the screen size the spec designs for.
 
 ## Looking, not changing
 
-Leave the app's data as you found it. Look, hover, open pages and menus, and use the dark mode toggle, but don't save, delete, drag a card, change a stage or submit a form. Close any dialog you open with Cancel or Escape. Use `browser_evaluate` only to read the page, such as a computed font or colour.
+Leave the app's data as you found it. Look, hover, open pages and menus, and choose a theme in the user menu, but don't save, delete, drag a card, change a stage or submit a form. Close any dialog you open with Cancel or Escape. Use `browser_evaluate` only to read the page, such as a computed font or colour.
 
 ## On each page
 

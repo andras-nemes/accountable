@@ -176,3 +176,23 @@ def test_unknown_sort_column_is_refused(data):
     assert data.get(f"/api/deals?order=sideways&today={TODAY}").status_code == 422
     assert data.get(f"/api/deals?page=0&today={TODAY}").status_code == 422
     assert data.get(f"/api/deals?page_size=500&today={TODAY}").status_code == 422
+
+
+@pytest.mark.parametrize("q", ["émile", "ÉMILE", "Émi", "acme", "ACME", "Acm"])
+def test_search_ignores_case_for_accented_letters_too(client, q):
+    """SQLite's own lower() changes only A to Z; the engine's replacement changes every letter,
+    as Postgres's does, so the two search the same way."""
+    client.post("/api/organizations", json={"name": "Émile Ateliers"})
+    client.post("/api/organizations", json={"name": "Acme Ltd"})
+    contact = client.post("/api/contacts", json={"name": "Émile Durand"}).json()
+    client.post(
+        f"/api/deals?today={TODAY}",
+        json={"name": "Émile refit", "stage": "new", "value": 100, "contact_id": contact["id"]},
+    )
+
+    names = [o["name"] for o in client.get("/api/organizations", params={"q": q}).json()["items"]]
+    expected = "Acme Ltd" if q.lower().startswith("ac") else "Émile Ateliers"
+    assert names == [expected]
+    if expected.startswith("Émile"):
+        assert client.get("/api/contacts", params={"q": q}).json()["total"] == 1
+        assert client.get("/api/deals", params={"q": q, "today": TODAY}).json()["total"] == 1

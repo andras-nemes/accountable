@@ -7,7 +7,13 @@ freshData()
 async function checkAxe(page: Page, what: string) {
   await page.waitForLoadState('networkidle')
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-  const problems = results.violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('\n  ')}`)
+  const problems = results.violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(' '))
+        .join('\n  ')}`,
+  )
   expect(problems, `axe found problems on ${what}`).toEqual([])
 }
 
@@ -63,7 +69,11 @@ for (const mode of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape')
 
       await page.goto('/organizations')
-      await page.locator('tbody tr').first().getByRole('button', { name: /^Delete/ }).click()
+      await page
+        .locator('tbody tr')
+        .first()
+        .getByRole('button', { name: /^Delete/ })
+        .click()
       await expect(page.getByRole('alertdialog')).toContainText('will be kept')
       await checkAxe(page, `the delete question in ${mode} mode`)
     })
@@ -75,14 +85,40 @@ for (const mode of ['light', 'dark'] as const) {
       await checkAxe(page, `the header search in ${mode} mode`)
     })
 
+    test('no problems with the user menu open', async ({ page }) => {
+      for (const path of ['/', '/deals']) {
+        await page.goto(path)
+        await page.getByRole('button', { name: 'Account: Priya Shah' }).click()
+        await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeVisible()
+        await checkAxe(page, `the user menu on ${path} in ${mode} mode`)
+        await page.keyboard.press('Escape')
+      }
+    })
+
+    test.describe('signed out', () => {
+      test.use({ signedInAs: null })
+
+      test('no problems on the sign-in screen', async ({ page }) => {
+        await page.goto('/')
+        await expect(page.getByRole('heading', { name: 'Accountable' })).toBeVisible()
+        await checkAxe(page, `the local sign-in screen in ${mode} mode`)
+      })
+    })
+
     test('no problems in the move menu and the quick add form', async ({ page }) => {
       await page.goto('/pipeline')
-      await page.getByRole('button', { name: /^Move to stage: / }).first().click()
+      await page
+        .getByRole('button', { name: /^Move to stage: / })
+        .first()
+        .click()
       await expect(page.getByRole('menu')).toBeVisible()
       await checkAxe(page, `the move menu in ${mode} mode`)
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Add deal in Proposal' }).click()
-      await page.getByRole('form', { name: 'New deal in Proposal' }).getByRole('button', { name: 'Add', exact: true }).click()
+      await page
+        .getByRole('form', { name: 'New deal in Proposal' })
+        .getByRole('button', { name: 'Add', exact: true })
+        .click()
       await checkAxe(page, `the quick add form in ${mode} mode`)
     })
   })

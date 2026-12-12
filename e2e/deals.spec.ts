@@ -1,4 +1,4 @@
-import { apiGet, expect, freshData, test, TODAY } from './fixtures'
+import { apiGet, authHeaders, expect, freshData, test, TODAY } from './fixtures'
 import { dialog, openSection, rowNames, search, table } from './helpers'
 
 freshData()
@@ -71,5 +71,5 @@ test('deleting a deal deletes its activities and stage history', async ({ page }
   await ask.getByRole('button', { name: 'Delete deal' }).click()
   await expect(page).toHaveURL(/\/deals$/)
   expect((await apiGet<{ total: number }>(page, `/activities?deal_id=${id}`)).total).toBe(0)
-  expect((await page.request.get(`/api/deals/${id}?today=${TODAY}`)).status()).toBe(404)
+  expect((await page.request.get(`/api/deals/${id}?today=${TODAY}`, { headers: authHeaders() })).status()).toBe(404)
 })

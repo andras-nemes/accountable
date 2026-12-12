@@ -30,6 +30,8 @@ function deal(
     contact: null,
     created_at: '',
     updated_at: '',
+    created_by: { id: 'local-priya', name: 'Priya Shah' },
+    updated_by: { id: 'local-priya', name: 'Priya Shah' },
   }
 }
 

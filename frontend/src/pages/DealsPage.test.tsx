@@ -57,7 +57,7 @@ describe('DealsPage', () => {
         return deal({ id: 11 })
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(screen.getByRole('button', { name: 'Add deal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add deal' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Dock sensors')
@@ -74,7 +74,7 @@ describe('DealsPage', () => {
         return deal({ id: 10 })
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Edit Fleet tracking' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Fleet tracking' })
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))

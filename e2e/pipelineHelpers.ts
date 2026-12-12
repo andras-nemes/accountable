@@ -1,8 +1,10 @@
 import { expect, type Page } from './fixtures'
 
 export const column = (page: Page, stage: string) => page.locator(`section[data-stage="${stage}"]`)
-export const card = (page: Page, name: string) => page.locator('li.card').filter({ has: page.locator('.card-name', { hasText: new RegExp(`^${name}$`) }) })
-export const cardNames = (page: Page, stage: string) => column(page, stage).locator('li.card .card-name').allTextContents()
+export const card = (page: Page, name: string) =>
+  page.locator('li.card').filter({ has: page.locator('.card-name', { hasText: new RegExp(`^${name}$`) }) })
+export const cardNames = (page: Page, stage: string) =>
+  column(page, stage).locator('li.card .card-name').allTextContents()
 
 /** The element's box once it has stopped moving: cards slide when their neighbours move. */
 async function settledBox(locator: ReturnType<Page['locator']>) {
@@ -18,7 +20,12 @@ async function settledBox(locator: ReturnType<Page['locator']>) {
 }
 
 /** Drags a card with the mouse in small steps, as a person would, onto a point of another element. */
-export async function drag(page: Page, name: string, target: ReturnType<Page['locator']>, where: 'top' | 'middle' | 'bottom' = 'middle') {
+export async function drag(
+  page: Page,
+  name: string,
+  target: ReturnType<Page['locator']>,
+  where: 'top' | 'middle' | 'bottom' = 'middle',
+) {
   await page.waitForLoadState('networkidle') // let the board settle after the last save
   const box = await settledBox(target)
   // Pick the card up. Synthetic mouse events now and then miss the start of a drag, so check
@@ -38,7 +45,12 @@ export async function drag(page: Page, name: string, target: ReturnType<Page['lo
     console.log(`Drag of ${name} didn't start, trying again`)
     await page.waitForTimeout(300)
   }
-  const ty = where === 'top' ? box.y + Math.min(12, box.height / 4) : where === 'bottom' ? box.y + box.height - Math.min(12, box.height / 4) : box.y + box.height / 2
+  const ty =
+    where === 'top'
+      ? box.y + Math.min(12, box.height / 4)
+      : where === 'bottom'
+        ? box.y + box.height - Math.min(12, box.height / 4)
+        : box.y + box.height / 2
   const tx = box.x + box.width / 2
   await page.mouse.move(tx, ty, { steps: 25 })
   await page.waitForTimeout(100)
@@ -49,7 +61,12 @@ export async function drag(page: Page, name: string, target: ReturnType<Page['lo
   await page.mouse.up()
 }
 
-export async function dragAndSave(page: Page, name: string, target: ReturnType<Page['locator']>, where: 'top' | 'middle' | 'bottom' = 'middle') {
+export async function dragAndSave(
+  page: Page,
+  name: string,
+  target: ReturnType<Page['locator']>,
+  where: 'top' | 'middle' | 'bottom' = 'middle',
+) {
   const saved = page.waitForResponse((r) => r.url().includes('/move') && r.request().method() === 'POST')
   await drag(page, name, target, where)
   const response = await saved

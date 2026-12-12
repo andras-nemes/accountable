@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddedBy } from '../components/AddedBy'
 import { Link, useNavigate } from 'react-router'
 import { useOrganization, useSaveRecord } from '../api/queries'
 import { PageHeader } from '../components/AppShell'
@@ -10,8 +11,6 @@ import { Icon } from '../components/Icon'
 import { OrganizationForm } from '../components/OrganizationForm'
 import { RecordDialog } from '../components/RecordDialog'
 import { EmptyState } from '../components/States'
-import { formatDate } from '../lib/format'
-import { localToday } from '../lib/today'
 import { DealList } from './DealList'
 import { displayWebsite } from './OrganizationsPage'
 import { Breadcrumb, Details, NOT_A_RECORD, RecordError, RecordLoading, useRecordId } from './RecordLayout'
@@ -72,9 +71,9 @@ export function OrganizationPage() {
               ],
               ['Industry', org.industry],
               ['Notes', org.notes ? <span style={{ whiteSpace: 'pre-wrap' }}>{org.notes}</span> : null],
-              ['Added', formatDate(localToday(new Date(org.created_at)))], // the local date, not UTC's
             ]}
           />
+          <AddedBy record={org} />
         </section>
         <div className="side-stack">
           <section className="panel" aria-labelledby="contacts-heading">

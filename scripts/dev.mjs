@@ -1,11 +1,13 @@
 // `npm run dev`: starts the backend and the frontend together and prints the address to open.
-// Plain Node, so it works the same on Mac, Linux and Windows.
+// Plain Node, so it works the same on Mac, Linux and Windows. It signs in locally as the made-up
+// teammates, on the local database file, and never touches Supabase.
 import concurrently from 'concurrently'
+import { localEnv } from './localEnv.mjs'
 import { freePort } from './ports.mjs'
 
 const apiPort = await freePort(Number(process.env.ACCOUNTABLE_API_PORT ?? 8000))
 const webPort = await freePort(Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173), [apiPort])
-const env = { ...process.env, ACCOUNTABLE_API_PORT: String(apiPort) }
+const env = localEnv({ ACCOUNTABLE_API_PORT: String(apiPort) })
 
 const url = `http://127.0.0.1:${webPort}/`
 

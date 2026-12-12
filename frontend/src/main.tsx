@@ -10,6 +10,10 @@ import '@fontsource/jetbrains-mono/600.css'
 import '@fontsource/instrument-serif/400.css'
 import './styles/global.css'
 import App from './App'
+import { followDevice } from './lib/theme'
+
+// While System is chosen, the page follows the device as it switches between light and dark.
+followDevice()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

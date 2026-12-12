@@ -2,11 +2,11 @@
 
 from datetime import date
 
-from sqlalchemy import Engine, func, select, update
+from sqlalchemy import Connection, Engine, func, select, update
 
 from accountable.db import contacts, deals, organizations
 from accountable.listing import ListParams, plain, run_list, text
-from accountable.repo.common import get_row, insert_row
+from accountable.repo.common import added, get_row, insert_row, join_people, people_columns, shape_people
 from accountable.schemas import OrganizationIn, OrganizationPatch, to_json
 from accountable.stages import OPEN_STAGES, is_late
 
@@ -26,12 +26,16 @@ def _list_query():
     open_v = func.coalesce(open_deals.c.v, 0)
     query = select(
         *organizations.c,
+        *people_columns(),
         contacts_n.label("contacts"),
         open_n.label("open_deals"),
         open_v.label("open_value"),
     ).select_from(
-        organizations.outerjoin(contact_counts, contact_counts.c.organization_id == organizations.c.id).outerjoin(
-            open_deals, open_deals.c.organization_id == organizations.c.id
+        join_people(
+            organizations.outerjoin(contact_counts, contact_counts.c.organization_id == organizations.c.id).outerjoin(
+                open_deals, open_deals.c.organization_id == organizations.c.id
+            ),
+            organizations,
         )
     )
     sortables = {
@@ -58,12 +62,21 @@ def list_organizations(engine: Engine, params: ListParams) -> dict:
             default_sort=("name", "asc"),
             tiebreak=organizations.c.id,
         )
-    return {"items": [to_json(r) for r in rows], "total": total, "page": params.page, "page_size": params.page_size}
+    items = [shape_people(to_json(r)) for r in rows]
+    return {"items": items, "total": total, "page": params.page, "page_size": params.page_size}
+
+
+def _get(conn: Connection, organization_id: int) -> dict:
+    query = select(*organizations.c, *people_columns()).select_from(join_people(organizations, organizations))
+    row = conn.execute(query.where(organizations.c.id == organization_id)).mappings().first()
+    if row is None:
+        get_row(conn, organizations, organization_id)  # raises NotFound
+    return shape_people(to_json(row))
 
 
 def get_organization(engine: Engine, organization_id: int, today: date) -> dict:
     with engine.connect() as conn:
-        org = to_json(get_row(conn, organizations, organization_id))
+        org = _get(conn, organization_id)
         org["contacts"] = [
             to_json(r)
             for r in conn.execute(
@@ -81,16 +94,18 @@ def get_organization(engine: Engine, organization_id: int, today: date) -> dict:
     return org
 
 
-def create_organization(engine: Engine, data: OrganizationIn) -> dict:
+def create_organization(engine: Engine, data: OrganizationIn, by: str) -> dict:
     with engine.begin() as conn:
-        new_id = insert_row(conn, organizations, **data.model_dump())
-        return to_json(get_row(conn, organizations, new_id))
+        new_id = insert_row(conn, organizations, **data.model_dump(), **added(by))
+        return _get(conn, new_id)
 
 
-def update_organization(engine: Engine, organization_id: int, patch: OrganizationPatch) -> dict:
+def update_organization(engine: Engine, organization_id: int, patch: OrganizationPatch, by: str) -> dict:
     values = patch.model_dump(include=patch.model_fields_set)
     with engine.begin() as conn:
         get_row(conn, organizations, organization_id)
         if values:
-            conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**values))
-        return to_json(get_row(conn, organizations, organization_id))
+            conn.execute(
+                update(organizations).where(organizations.c.id == organization_id).values(**values, updated_by=by)
+            )
+        return _get(conn, organization_id)

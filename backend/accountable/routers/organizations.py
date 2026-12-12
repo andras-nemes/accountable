@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from accountable.repo import deletes
 from accountable.repo import organizations as repo
-from accountable.routers.deps import Db, Listing, Today
+from accountable.routers.deps import Db, Listing, Me, Today
 from accountable.schemas import OrganizationIn, OrganizationPatch
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
@@ -14,8 +14,8 @@ def list_organizations(db: Db, params: Listing):
 
 
 @router.post("", status_code=201)
-def create_organization(db: Db, data: OrganizationIn):
-    return repo.create_organization(db, data)
+def create_organization(db: Db, data: OrganizationIn, me: Me):
+    return repo.create_organization(db, data, me.id)
 
 
 @router.get("/{organization_id}")
@@ -24,8 +24,8 @@ def get_organization(db: Db, organization_id: int, today: Today):
 
 
 @router.patch("/{organization_id}")
-def update_organization(db: Db, organization_id: int, patch: OrganizationPatch):
-    return repo.update_organization(db, organization_id, patch)
+def update_organization(db: Db, organization_id: int, patch: OrganizationPatch, me: Me):
+    return repo.update_organization(db, organization_id, patch, me.id)
 
 
 @router.delete("/{organization_id}", status_code=204)

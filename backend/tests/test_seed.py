@@ -7,10 +7,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from accountable.db import activities, contacts, deals, organizations, stage_changes
+from accountable.db import activities, contacts, deals, organizations, stage_changes, users
 from accountable.repo import dashboard
 from accountable.seed.__main__ import reset
+from accountable.seed.teammates import TEAMMATE_IDS
 from accountable.stages import OPEN_STAGES, STAGES
+
+from .conftest import bearer
 
 TODAY = date(2026, 12, 5)
 
@@ -109,14 +112,16 @@ def test_reseeding_replaces_everything(sample, client):
         assert conn.execute(select(func.min(organizations.c.id))).scalar() == 1
 
 
-def test_large_data_is_about_the_target_sizes(engine):
-    reset(TODAY, large=True)
-    with engine.connect() as conn:
-        count = lambda t: conn.execute(select(func.count()).select_from(t)).scalar()
-        assert count(contacts) == 5_000
-        assert count(deals) == 2_000
-        assert count(activities) == 20_000
-        assert count(stage_changes) >= 2_000
+def test_large_data_is_about_the_target_sizes():
+    """Counted as built, without writing 27,000 rows, so the test stays under a second. The
+    end-to-end speed tests load it into a real database."""
+    from accountable.seed.large import build_large
+
+    built = build_large(TODAY)
+    assert len(built.people) == 5_000
+    assert len(built.deals) == 2_000
+    assert len(built.notes) == 20_000
+    assert len(built.changes) >= 2_000
 
 
 def test_a_new_database_gets_the_sample_data_on_startup(test_db):
@@ -124,10 +129,24 @@ def test_a_new_database_gets_the_sample_data_on_startup(test_db):
     from accountable.main import app
 
     assert not test_db.exists()
-    with TestClient(app) as client:
+    with TestClient(app, headers=bearer()) as client:
         assert client.get("/api/organizations").json()["total"] >= 10
     # An existing database isn't touched on the next start.
     client.post("/api/organizations", json={"name": "Kept"})
-    with TestClient(app) as client:
+    with TestClient(app, headers=bearer()) as client:
         assert client.get("/api/organizations?q=Kept").json()["total"] == 1
     dispose_engine(test_db)
+
+
+def test_the_teammates_share_the_sample_records(sample):
+    assert {r["id"] for r in all_rows(sample, users)} == set(TEAMMATE_IDS)
+    for table in (organizations, contacts, deals, activities):
+        rows = all_rows(sample, table)
+        assert {r["created_by"] for r in rows} == set(TEAMMATE_IDS), table.name
+        assert any(r["updated_by"] != r["created_by"] for r in rows), table.name
+
+
+def test_the_seed_never_resets_supabase(engine, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://someone@db.example.com:5432/postgres")
+    with pytest.raises(SystemExit, match="only resets the local database file"):
+        reset(TODAY)

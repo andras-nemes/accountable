@@ -2,6 +2,8 @@
 
 The MVP in `docs/changes/mvp/plan.md` is built, phases 0 to 9. Every test in the plan's Proof section passes. It's waiting for the product owner to review the walkthrough and sign it off.
 
+**Sign-in, search and a user menu** (branch `multi-user`, December 12, 2026) is built to `docs/changes/multi-user/plan.md`, phases 1 to 3, and every automated test in its Proof section passes. Signing in against Supabase with `npm start` hasn't been checked by hand yet. See "Sign-in, search and the user menu" below.
+
 ## Where things stand (handover, December 5, 2026)
 
 Read this first when picking the work up in a new session.
@@ -86,9 +88,15 @@ uv sync
 npm run dev
 ```
 
-This starts the backend and the frontend and prints the address to open, usually http://127.0.0.1:5173/. Press Ctrl+C to stop. If a port is busy it picks the next free one.
+This starts the backend and the frontend and prints the address to open, usually http://127.0.0.1:5173/. Press Ctrl+C to stop. If a port is busy it picks the next free one. It signs in locally: the sign-in screen lists three made-up teammates and needs no password. It never touches Supabase, even with the settings in `.env`.
 
-The first start creates `data/accountable.db` and fills it with the sample data. Every change is kept there between runs.
+The first start creates `data/accountable.db` and fills it with the sample data. Every change is kept there between runs. The local sign-in key is `data/accountable.db.auth-key`, beside it (git-ignored), so you stay signed in across restarts.
+
+```
+npm start
+```
+
+This builds the frontend and runs the app the way Render does, at http://127.0.0.1:8000/ or the next free port: one server for the built frontend and the API, signed in with Supabase, its data in Supabase's Postgres. It reads `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `.env` and refuses to start without them. Its migrations change the real database, and a new database gets the sample data.
 
 ## Other commands
 
@@ -98,7 +106,8 @@ The first start creates `data/accountable.db` and fills it with the sample data.
 | `npm run check` | Every check, then every test: Prettier, ruff format, ESLint, ruff check (with a complexity limit of 15 in both), tsc, ty, gitleaks, then `npm test`. Runs them all even if one fails, prints a PASS/FAIL summary and fails if any failed. Run it before calling work done. |
 | `npm run check:quick` | The same without the end-to-end tests: about a minute. |
 | `npm run format` | Fixes the formatting: Prettier for the frontend, ruff format and ruff's import order for the backend. |
-| `npm run seed` | Resets your data to the sample data, dated from today. |
+| `npm start` | Builds the app and runs it the way Render does, against Supabase. See "Run". |
+| `npm run seed` | Resets the local data file to the sample data, dated from today. It refuses to run with `DATABASE_URL` set, so it never resets Supabase. |
 | `npm run seed -- --large` | Loads the performance data instead: about 5,000 contacts, 2,000 deals and 20,000 activities. |
 | `npm run seed -- --today 2026-12-05` | Dates the sample data from another day. |
 | `npm run test:backend`, `test:frontend`, `test:e2e` | One kind of test only. |
@@ -123,26 +132,56 @@ Stop `npm run dev` before `npm run seed`, or refresh the browser afterwards.
 - **Faster tests (December 5, 2026).** `npm test` went from about 4¼ minutes to about 2¼. It has grown since; see "How long the tests take".
 - **Checks (December 6, 2026).** `npm run check`, `npm run check:quick` and `npm run format`, and unit test coverage of at least 80% in `npm test`. See "Checks".
 - **Dark mode (December 6, 2026, branch `dark-mode`).** Built to `docs/changes/dark-mode/plan.md`, phases 0 to 5, and every test in its Proof section passes. See "Dark mode" below.
+- **Sign-in, search and a user menu (December 12, 2026, branch `multi-user`).** Built to `docs/changes/multi-user/plan.md`, phases 1 to 3. See "Sign-in, search and the user menu" below.
 
 ## Dark mode
 
-- **How it works.** Every colour is a token in `frontend/src/styles/tokens.css`. Light mode is `:root`; dark mode is `:root[data-mode='dark']`, which gives the same tokens their dark values. `frontend/src/lib/mode.ts` reads, applies and saves the mode (local storage key `accountable.mode`). A few lines in `frontend/index.html` apply a stored dark mode before anything draws. The toggle is `ModeToggle`, at the foot of the rail.
+- **How it works.** Every colour is a token in `frontend/src/styles/tokens.css`. Light mode is `:root`; dark mode is `:root[data-mode='dark']`, which gives the same tokens their dark values. Since `multi-user`, `frontend/src/lib/theme.ts` reads, applies and saves the theme, Light, Dark or System (local storage key `accountable.mode`, as before), and the choice is in the user menu; the rail's toggle and `lib/mode.ts` are gone. A few lines in `frontend/index.html` apply a stored dark theme, or System on a dark device, before anything draws.
 - **Light mode is unchanged.** Before any dark colour existed, every colour moved into a token, and the walkthrough screenshots came out pixel for pixel the same, apart from the clock times they show. Only the toggle is new.
-- **What guards it.** `styles/colours.test.ts` fails on any colour written outside `tokens.css`. `styles/tokens.test.ts` checks every text colour on its surface, in both modes, at 4.5:1. `e2e/accessibility.spec.ts` runs axe on every screen, dialog and menu in both modes. `e2e/mode.spec.ts` tests the toggle, the reload, the no-flash script (with the app's JavaScript blocked) and the charts, dialogs, menus and toasts.
+- **What guards it.** `styles/colours.test.ts` fails on any colour written outside `tokens.css`. `styles/tokens.test.ts` checks every text colour on its surface, in both modes, at 4.5:1. `e2e/accessibility.spec.ts` runs axe on every screen, dialog and menu in both modes. `e2e/theme.spec.ts` (was `mode.spec.ts`) tests the menu's themes, the reload, the no-flash script (with the app's JavaScript blocked) and the charts, dialogs, menus and toasts.
 - **Decided in the build**, now in `docs/spec.md` too. Each stage has its own token for text on its bar (`--stage-<stage>-on-bar`), so Lost's is white in dark mode (Midnight on its `#5F7A83` would be 2.6:1). A toast is Sea Mist with Midnight text in dark mode, and an error toast keeps its white text on Raspberry in both modes. Raised surfaces (dialogs, menus, a dragged card) get a faint Sea Mist ring in dark mode instead of a shadow, which doesn't show on black. Pipeline columns are a shade lighter than the page, so the black cards stand out.
 - **Tests.** `npm run check` passes. Dark mode added 177 frontend unit tests (most of them one contrast pair each) and 17 end-to-end tests; the counts are under "Tests".
 - **Review (December 6, 2026)**, against `docs/REVIEW.md`. Two Important findings, both fixed:
   1. Under `npm run dev`, the stylesheet loads with the app's script, so a stored dark mode could show a blank white page first. `index.html` now draws the dark page colour itself, and `lib/mode.test.ts` checks it matches the token. Checked against the development server with the app's script blocked: the page is dark.
   2. The dark-mode looks decided in the build (toasts, raised surfaces, columns, the chart's line and label) were only in this file. They're now in `docs/spec.md`.
 - **Harness improved (`docs/IMPROVE.md`).** Decisions kept in STATUS.md but not in the spec happened in the MVP too, so `AGENTS.md` and `docs/REVIEW.md` now say they belong in the spec. The development build's late stylesheet is a new pitfall below.
-- **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `e2e/mode.spec.ts` rewrites them on every run, like the walkthrough.
+- **The screenshots** for the product owner are in `docs/changes/dark-mode/`: the dashboard and the pipeline in each mode. `e2e/theme.spec.ts` rewrites them on every run, like the walkthrough.
+
+## Sign-in, search and the user menu
+
+- **How it works.**
+  - **Backend.** `backend/accountable/auth.py` checks the token on every route but `/api/health`, `/api/settings` and, locally only, `/api/local-sign-in`. Supabase tokens are checked against the project's public signing keys, fetched once and cached, with their audience and issuer. Local tokens are signed with the key beside the database file.
+  - **Startup.** `config.py` decides local or Supabase from `ACCOUNTABLE_AUTH`, which only `scripts/dev.mjs` (through `scripts/localEnv.mjs`), `npm run seed`, the backend tests and the end-to-end fixtures set. Local sign-in refuses to start with `DATABASE_URL` set. Against Supabase, the app refuses to start without the three settings or without signing keys.
+  - **Who added it.** `created_by` and `updated_by` on organizations, contacts, deals and activities, set in `repo/` from the person in the token. Names are joined from the `users` table, which `auth.remember` keeps up to date.
+  - **Migrations.** Alembic, in `backend/accountable/migrations/`, run by `db.migrate()` at startup and by the seed. `0001` is the tables as they were; `0002` adds people and, on Postgres, row-level security on every table.
+  - **Frontend.** `frontend/src/auth/`: `session.ts` (Supabase or local), `AuthProvider.tsx`, `RequireSignIn.tsx`, `SignInPage.tsx`. The API client sends the token and ends the session on a 401. `components/UserMenu.tsx` and `lib/theme.ts` are the menu and the theme. The header search and the menu are in `PageHeader`, so every page has them.
+- **New dependencies**, each with its case in the plan: `psycopg[binary]`, `alembic`, `PyJWT[crypto]` and `@supabase/supabase-js`. The Supabase client is loaded only when signing in with Supabase, in a chunk of its own, so `npm run dev` and the tests never load it.
+- **Decided in the build:**
+  - **Migrations on SQLite.** Changing a table on SQLite means copying it, so `migrate()` turns foreign keys off while it runs. Dropping the old copy with them on would empty the columns that point at it.
+  - **`npm start` listens on 127.0.0.1** only, so it isn't open to the local network. Render's own start command in `render.yaml` listens on 0.0.0.0, as Render needs.
+  - **The large data's test counts the rows as built** (`test_seed.py`) rather than writing all 27,000. With the migrations it took 1.2 seconds, over the intent's one second. The end-to-end speed tests still load it into a real database.
+  - **The organization page's "Added" details row** is gone: "Added by … on …" under the details says it on every record page now.
+  - **The initials button is named by hidden text** ("Account: Priya Shah"), not `aria-label`. axe flags a visible "PS" that the label doesn't contain.
+  - **The sign-in screen keeps room for its message** even when there is none, so the form doesn't jump. This is in the spec too.
+- **Not yet checked by hand.** The tests never sign in with Supabase. Still to do:
+  1. `npm start`, signing in with your Supabase user. This first start runs the migrations on Supabase's empty database and loads the sample data.
+  2. Using each section, the theme and Sign out.
+  3. Checking the tables, the sample rows, your row in `users` and row-level security through the read-only Supabase MCP server.
+  4. Confirming that Supabase's "Display name" shows as your name. The backend reads `display_name`, then `full_name`, then `name` from the user's metadata.
+- **Known points for the product owner:**
+  - **The header search's placeholder is cut off** on a record page, where the header also holds three buttons: "Search organizations, con…". The box still works, and its label is complete for screen readers.
+  - **"Can't reach Accountable" says "Start it with npm run dev"**, which doesn't fit the web. That wording came from the MVP.
+  - **`GET /api/options/{kind}`**, for the pickers in forms, is still not in the spec's API list. That was already so before this change.
+- **Unit test speed.** The intent asks for every unit test to run in under a second on this computer.
+  - **Backend:** every test does, the slowest at about 0.65 seconds, which includes making the template database.
+  - **Frontend:** the slowest page tests take about 0.75 seconds alone. In a full parallel run they take 0.83 to 1.01 seconds, depending on what else the computer is doing. The tests that type now do so without a pause between keys (`userEvent.setup({ delay: null })`), which brought one down from 1.15 seconds.
 
 ## Tests
 
-- **Backend (pytest), 172 tests** in `backend/tests/`, one file per area as the plan lists.
-- **Frontend (Vitest), 375 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
+- **Backend (pytest), 218 tests** in `backend/tests/`, one file per area as the plan lists. Every test signs in locally (`conftest.py`), and a guard fails any test that tries to reach another computer.
+- **Frontend (Vitest), 418 tests** beside the code they test. The page tests render each page with a fake API (`mockFetch` in `src/test/render.tsx`, sample records in `src/test/records.ts`).
 - **Coverage:** `npm test` fails if unit test coverage is under 80%: pytest-cov for the backend (statements and branches together), and Vitest's V8 coverage for the frontend (statements, branches, functions and lines, each). `src/main.tsx`, which only mounts the app, is left out.
-- **End to end (Playwright with Chrome), 81 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error.
+- **End to end (Playwright with Chrome), 96 tests** in `e2e/`, grouped by success criterion. Every one also fails on a browser console error. Each page is signed in as Priya Shah unless the test says otherwise (`signedInAs` in `e2e/fixtures.ts`), and the servers never get the Supabase settings.
   - The frontend is built once for the run (`e2e/globalSetup.ts`).
   - Spec files then run in parallel. Each Playwright worker starts its own backend, `vite preview` and database (`data/e2e/worker-N.db`) on its own ports (`e2e/fixtures.ts`). Tests inside a file run in order.
   - The speed tests (`performance.spec.ts`) run last and alone, so other tests don't slow what they measure. If an earlier test fails, Playwright skips them.
@@ -213,7 +252,7 @@ Sped up on December 5, 2026. On this laptop (8 cores), `npm test` went from abou
 | Frontend (Vitest) | 17 s | 7–13 s | Each worker reuses one jsdom page for its files (`isolate: false`), and tests of plain functions run in Node with no page (`@vitest-environment node`). |
 | End to end (Playwright) | 222 s | 117–133 s | Spec files run in parallel, each worker with its own servers and database. The keyboard tests check the focus in one trip to the browser per key press, not three. Searches wait for the search's answer, not a fixed 400 ms. |
 
-Since then dark mode and the layout tests took the end-to-end tests to 81, and they take about 3 minutes (177–200 seconds in the runs of December 6, 2026), so `npm test` takes about 3½ minutes.
+Since then dark mode, the layout tests and sign-in have grown the end-to-end tests (the count is under "Tests"). On December 12, 2026 they took 256 seconds in `npm run check`, so `npm test` takes about 5 minutes.
 
 Also fixed on the way:
 - Stopping a test backend that was started with `uv run` left its Python server running on Windows. The tests now start the virtualenv's Python directly and stop the whole process tree.
@@ -300,7 +339,8 @@ Checked and fine: hover states in dark mode keep 11:1 or better (rows, buttons, 
 
 ## Next
 
-1. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours, then the merge. A change of colour goes in `tokens.css` (and, for the dark page colour, `index.html` too, which a test checks).
-2. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
-3. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
-4. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.
+1. `multi-user`: run `npm start` and sign in with your Supabase user, then the other checks by hand listed under "Sign-in, search and the user menu". Then the Test and Deploy stages: the reviewer, Render (its region in `render.yaml`, nearest the Supabase project), and the merge.
+2. Dark mode: the product owner looks at the four screenshots in `docs/changes/dark-mode/` and judges the dark colours, then the merge. A change of colour goes in `tokens.css` (and, for the dark page colour, `index.html` too, which a test checks).
+3. The product owner reviews the screenshots in `docs/walkthrough/` and signs off (criterion 10).
+4. Someone uses it end to end in Chrome by hand and checks each screen against the mockup and the brand.
+5. Mac and Linux: the scripts use no shell syntax of their own, but they've only been run on Windows so far.

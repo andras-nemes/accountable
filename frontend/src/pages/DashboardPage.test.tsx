@@ -50,7 +50,7 @@ describe('DashboardPage', () => {
 
   it('logs an activity, asking which contact or deal it is with', async () => {
     const { saved } = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(screen.getByRole('button', { name: 'Log activity' }))
     const dialog = await screen.findByRole('dialog', { name: 'Log activity' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Description/ }), 'Left a voicemail')
@@ -63,7 +63,7 @@ describe('DashboardPage', () => {
 
   it('adds a deal', async () => {
     const { saved } = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(screen.getByRole('button', { name: 'Add deal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add deal' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Dock sensors')
@@ -90,7 +90,7 @@ describe('the header search', () => {
 
   it('moves through the results with the arrow keys, and closes with Escape', async () => {
     setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.type(box(), 'kes')
     const results = await screen.findByRole('region', { name: 'Search results' })
     const first = await within(results).findByRole('link', { name: /Kestrel Logistics/ })

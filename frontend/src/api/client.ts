@@ -1,4 +1,8 @@
-/** The fetch wrapper. Every error becomes an ApiError with a plain message. */
+/**
+ * The fetch wrapper. Every request carries the signed-in person's token, and every error becomes
+ * an ApiError with a plain message. A refused token (401) tells the sign-in provider the session
+ * has ended.
+ */
 
 export const OFFLINE_MESSAGE = "Can't reach Accountable. Is it running?"
 
@@ -31,12 +35,30 @@ export function buildPath(path: string, query?: Query): string {
 
 type RequestOptions = { method?: string; body?: unknown; query?: Query; signal?: AbortSignal }
 
+type TokenSource = () => Promise<string | null>
+let currentToken: TokenSource = async () => null
+let sessionEnded: () => void = () => {}
+
+/** Set by the sign-in provider: where the token comes from, and what to do when it's refused. */
+export function connectSession(getToken: TokenSource, onRefused: () => void) {
+  currentToken = getToken
+  sessionEnded = onRefused
+}
+
+async function headersFor(hasBody: boolean): Promise<Record<string, string>> {
+  const headers: Record<string, string> = hasBody ? { 'Content-Type': 'application/json' } : {}
+  const token = await currentToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const hasBody = options.body !== undefined
+  const headers = await headersFor(hasBody)
   try {
     return await fetch(buildPath(path, options.query), {
       method: options.method ?? 'GET',
-      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: hasBody ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     })
@@ -67,6 +89,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const response = await send(path, options)
   if (response.status === 204) return undefined as T
   const body = await readBody(response)
+  if (response.status === 401) sessionEnded()
   if (!response.ok) throw failure(response.status, body)
   return body as T
 }

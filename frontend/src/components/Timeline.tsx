@@ -64,6 +64,7 @@ export function Timeline({
               <p className="entry-meta">
                 {entry.kind === 'activity' ? TYPE_LABELS[entry.type] : 'Stage change'} ·{' '}
                 <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
+                {entry.kind === 'activity' && <> · by {entry.created_by.name}</>}
                 {otherLinks(entry).map((link) => (
                   <span key={link.to}>
                     {' · '}

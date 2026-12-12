@@ -47,6 +47,13 @@ describe('RecentActivity', () => {
     expect(within(items[1]).getByRole('link', { name: 'Dana Okafor' })).toHaveAttribute('href', '/contacts/6')
   })
 
+  it('says who added each activity, and no one for a stage change', () => {
+    renderWithProviders(<RecentActivity entries={makeDashboard().recent} />)
+    const items = within(screen.getByTestId('recent-activity')).getAllByRole('listitem')
+    expect(items[0]).not.toHaveTextContent('by ')
+    expect(items[1]).toHaveTextContent('by Priya Shah')
+  })
+
   it('shows an empty state with nothing to show', () => {
     renderWithProviders(<RecentActivity entries={[]} />)
     expect(screen.getByText(/Nothing yet/)).toBeInTheDocument()

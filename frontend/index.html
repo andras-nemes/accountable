@@ -3,9 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // Dark mode before anything draws, so it never flashes light first. Same key as src/lib/mode.ts.
+      // The theme before anything draws, so dark never flashes light first. Same key as src/lib/theme.ts.
       try {
-        if (localStorage.getItem('accountable.mode') === 'dark') {
+        var theme = localStorage.getItem('accountable.mode')
+        var deviceIsDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (theme === 'dark' || (theme === 'system' && deviceIsDark)) {
           document.documentElement.setAttribute('data-mode', 'dark')
         }
       } catch {
@@ -14,7 +16,7 @@
     </script>
     <style>
       /* The dark page before the stylesheet loads, which under npm run dev waits for the app's script.
-         The one colour outside tokens.css: it must match --page in dark mode, which src/lib/mode.test.ts checks. */
+         The one colour outside tokens.css: it must match --page in dark mode, which src/lib/theme.test.ts checks. */
       :root[data-mode='dark'] {
         color-scheme: dark;
         background: #04232e;

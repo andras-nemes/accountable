@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Browser, type Page } from '@playwright/test'
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import net from 'node:net'
@@ -16,10 +16,48 @@ export const E2E_DB = path.resolve(`data/e2e/worker-${slot}.db`)
 const now = new Date()
 export const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
-/** The environment for anything that uses this worker's database. Never the user's database. */
+/** The Supabase settings, which the tests never pass on, so nothing can reach Supabase. */
+const SUPABASE_SETTINGS = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'ACCOUNTABLE_STATIC']
+
+/**
+ * The environment for anything that uses this worker's database: local sign-in as the made-up
+ * teammates, never the user's database and never Supabase, even with the settings in .env.
+ */
 export function workerEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  if (path.resolve(E2E_DB) === path.resolve('data/accountable.db')) throw new Error('The tests must never use data/accountable.db')
-  return { ...process.env, ACCOUNTABLE_DB: E2E_DB, ...extra }
+  if (path.resolve(E2E_DB) === path.resolve('data/accountable.db'))
+    throw new Error('The tests must never use data/accountable.db')
+  const env: NodeJS.ProcessEnv = { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_AUTH: 'local', ...extra }
+  for (const name of SUPABASE_SETTINGS) delete env[name]
+  return env
+}
+
+/** The made-up teammates, as local sign-in knows them. */
+export const PRIYA = { id: 'local-priya', name: 'Priya Shah' }
+export const TOM = { id: 'local-tom', name: 'Tom Ellis' }
+export const LOCAL_TOKEN_KEY = 'accountable.localToken'
+
+const tokens = new Map<string, string>()
+
+/** A teammate's token from this worker's backend. The key it's signed with lives beside the
+ * worker's database, so it stays good when the backend restarts. */
+export async function tokenFor(api: string, teammateId = PRIYA.id): Promise<string> {
+  const known = tokens.get(teammateId)
+  if (known) return known
+  const response = await fetch(`${api}/api/local-sign-in`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: teammateId }),
+  })
+  const { token } = (await response.json()) as { token: string }
+  tokens.set(teammateId, token)
+  return token
+}
+
+/** The header for calling the API straight from a test, signed in as Priya Shah. */
+export function authHeaders(teammateId = PRIYA.id): Record<string, string> {
+  const token = tokens.get(teammateId)
+  if (!token) throw new Error(`No token for ${teammateId} yet`)
+  return { Authorization: `Bearer ${token}` }
 }
 
 /**
@@ -93,7 +131,15 @@ export async function stop(server: ChildProcess) {
 
 /** Starts the backend on a port, against this worker's database. */
 export async function startBackend(port: number): Promise<ChildProcess> {
-  const [command, args] = python(['-m', 'uvicorn', 'accountable.main:app', '--host', '127.0.0.1', '--port', String(port)])
+  const [command, args] = python([
+    '-m',
+    'uvicorn',
+    'accountable.main:app',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(port),
+  ])
   const server = spawn(command, args, {
     env: workerEnv(),
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -120,7 +166,7 @@ async function startFrontend(port: number, apiPort: number): Promise<ChildProces
 
 /** Fails the test if the browser's console logs an error, and fixes the clock to TODAY. */
 export const test = base.extend<
-  { consoleErrors: string[]; allowedConsoleErrors: RegExp[] },
+  { consoleErrors: string[]; allowedConsoleErrors: RegExp[]; signedInAs: string | null },
   { servers: { web: string; api: string } }
 >({
   /** This worker's servers, started once when the worker starts and stopped when it ends. */
@@ -133,7 +179,9 @@ export const test = base.extend<
       try {
         const webPort = await workerPort(5300)
         web = await startFrontend(webPort, apiPort)
-        await use({ web: `http://127.0.0.1:${webPort}`, api: `http://127.0.0.1:${apiPort}` })
+        const apiUrl = `http://127.0.0.1:${apiPort}`
+        await Promise.all([tokenFor(apiUrl, PRIYA.id), tokenFor(apiUrl, TOM.id)])
+        await use({ web: `http://127.0.0.1:${webPort}`, api: apiUrl })
       } finally {
         // Stopped even when the frontend didn't start, so no server outlives the run.
         await Promise.all([web && stop(web), stop(api)])
@@ -144,8 +192,15 @@ export const test = base.extend<
   baseURL: async ({ servers }, use) => use(servers.web),
   /** Console errors a test expects, such as a 404 when opening a record that doesn't exist. */
   allowedConsoleErrors: [[], { option: true }],
-  page: async ({ page }, use) => {
+  /** Who the page is signed in as: Priya Shah unless a test says otherwise, or null for signed out. */
+  signedInAs: [PRIYA.id, { option: true }],
+  page: async ({ page, signedInAs, servers }, use) => {
     await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00`))
+    if (signedInAs) {
+      const token = await tokenFor(servers.api, signedInAs)
+      // Before the app's own script, on every page load: the session local sign-in keeps.
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [LOCAL_TOKEN_KEY, token])
+    }
     await use(page)
   },
   consoleErrors: [
@@ -162,10 +217,20 @@ export const test = base.extend<
   ],
 })
 
+/** A second browser window signed in as another teammate, such as Tom Ellis editing what Priya added. */
+export async function pageSignedInAs(browser: Browser, servers: { web: string; api: string }, teammateId: string) {
+  const context = await browser.newContext({ baseURL: servers.web })
+  const token = await tokenFor(servers.api, teammateId)
+  await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [LOCAL_TOKEN_KEY, token])
+  const page = await context.newPage()
+  await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00`))
+  return page
+}
+
 /** The API, straight from the test, with today's date. */
 export async function apiGet<T>(page: Page, path: string): Promise<T> {
   const sep = path.includes('?') ? '&' : '?'
-  const response = await page.request.get(`/api${path}${sep}today=${TODAY}`)
+  const response = await page.request.get(`/api${path}${sep}today=${TODAY}`, { headers: authHeaders() })
   expect(response.ok()).toBe(true)
   return (await response.json()) as T
 }

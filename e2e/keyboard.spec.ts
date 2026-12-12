@@ -81,6 +81,8 @@ async function fillFocused(page: Page, text: string) {
 
 test('go to each section with the keyboard', async ({ page }) => {
   await page.goto('/')
+  // The app shows once the sign-in check is done.
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -88,15 +90,21 @@ test('go to each section with the keyboard', async ({ page }) => {
   for (const name of ['Organizations', 'Contacts', 'Deals', 'Pipeline', 'Dashboard']) await goToSection(page, name)
 })
 
-test('switch to dark mode and back with the keyboard, from the foot of the rail', async ({ page }) => {
+test('switch to dark mode and back with the keyboard, from the user menu', async ({ page }) => {
   await page.goto('/')
-  await tabTo(page, page.getByRole('button', { name: 'Dark mode' }))
+  const menuButton = page.getByRole('button', { name: 'Account: Priya Shah' })
+  await tabTo(page, menuButton)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
-  await expect(page.getByRole('button', { name: 'Light mode' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menuButton).toBeFocused()
+  await page.keyboard.press(' ')
+  await page.getByRole('menuitemradio', { name: 'Light' }).focus()
   await page.keyboard.press(' ')
   await expect(page.locator('html')).not.toHaveAttribute('data-mode')
-  await expect(page.getByRole('button', { name: 'Dark mode' })).toBeFocused()
 })
 
 // One test per table, so each stays well inside the time limit on a busy computer
@@ -123,7 +131,7 @@ for (const [section, add, extra, kind] of [
     await expect(dialog).toBeHidden()
 
     // Find it, open Edit from the row and save a change.
-    const search = page.getByRole('searchbox')
+    const search = page.getByRole('searchbox', { name: `Search ${section.toLowerCase()}`, exact: true })
     await tabTo(page, search, { back: true })
     await page.keyboard.type(`Keyboard ${section}`)
     const row = page.getByRole('row', { name: `Keyboard ${section}` })
@@ -218,6 +226,7 @@ test('move a deal to another stage with the Move to stage menu', async ({ page }
 test("move a deal with the drag library's keyboard moves", async ({ page }) => {
   await page.goto('/pipeline')
   const handle = column(page, 'new').locator('.card-handle').first()
+  await expect(handle).toBeVisible() // the board shows once the sign-in check is done
   const name = (await cardNames(page, 'new'))[0]
   await tabTo(page, handle)
   const saved = page.waitForResponse((r) => r.url().includes('/move'))

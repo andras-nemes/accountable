@@ -107,7 +107,7 @@ The dashboard's and the pipeline's own layouts, from the same mockup, are under 
 - The page background, `#F0F4F5` (`#04232E` in dark mode), with one white panel in the middle (black in dark mode), rounded like the other panels, about 400px wide. No icon rail and no page header.
 - At the top of the panel, "Accountable" in Instrument Sans, bold, in Midnight (Sea Mist in dark mode), with the tagline "Your sales, in one place." under it in Instrument Serif, in secondary text.
 - Then the Email and Password fields, each with its label above it, and a full-width "Sign in" button: Sea Green with Midnight text, like a form's main action. While it signs in, the button says "Signing in…" and can't be pressed again.
-- A wrong email or password, or an ended session, shows its message in the panel above the fields, in Raspberry's small-text shade (`#C21E4A`, or `#FF9DB4` in dark mode), with an alert icon so it doesn't rely on colour.
+- A wrong email or password, or an ended session, shows its message in the panel above the fields, in Raspberry's small-text shade (`#C21E4A`, or `#FF9DB4` in dark mode), with an alert icon so it doesn't rely on colour. The message's place is kept even when there's no message, so the form doesn't move when one appears.
 - Locally, the panel shows "Sign in as" and one button per made-up teammate, each with their initials in a circle and their name, in place of the fields. The line "Local sign-in for development. No password needed." sits under them in secondary text.
 
 ## Words
@@ -140,5 +140,5 @@ Plain business English, short labels, no jargon and no exclamation marks:
 ## Loading and errors
 
 - While data is loading, panels show quiet placeholders rather than spinners that jump around.
-- While Accountable checks whether you're signed in, as it opens, the page shows only its background, so a signed-in person never sees the sign-in screen flash first.
+- While Accountable checks whether you're signed in, as it opens, the page shows only its background, so a signed-in person never sees the sign-in screen flash first. If it can't be reached then, the "Can't reach Accountable" message and its Try again button show in the sign-in screen's panel.
 - If the backend can't be reached, a message says so ("Can't reach Accountable. Is it running?") with a Try again button.

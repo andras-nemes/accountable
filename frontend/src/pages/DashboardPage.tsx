@@ -3,7 +3,6 @@ import { useDashboard, useSaveRecord } from '../api/queries'
 import { ActivityForm } from '../components/ActivityForm'
 import { PageHeader, TodayLabel } from '../components/AppShell'
 import { DealForm } from '../components/DealForm'
-import { GlobalSearch } from '../components/GlobalSearch'
 import { Icon } from '../components/Icon'
 import { RecordDialog } from '../components/RecordDialog'
 import { ErrorState, Skeleton } from '../components/States'
@@ -45,7 +44,6 @@ export function DashboardPage() {
         sub={<TodayLabel />}
         actions={
           <>
-            <GlobalSearch />
             <button type="button" className="btn" onClick={() => setOpen('log')}>
               <Icon name="note" small />
               Log activity

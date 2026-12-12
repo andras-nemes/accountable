@@ -1,4 +1,4 @@
-import { expect, freshData, TODAY, test, type Page } from './fixtures'
+import { authHeaders, expect, freshData, TODAY, test, type Page } from './fixtures'
 import { column, drag } from './pipelineHelpers'
 
 // About 5,000 contacts, 2,000 deals and 20,000 activities.
@@ -8,7 +8,7 @@ freshData({ large: true })
 // before timing them, as a salesperson's running app would already have done.
 test.beforeAll(async ({ servers }) => {
   for (const path of ['/api/dashboard', '/api/pipeline']) {
-    const response = await fetch(`${servers.api}${path}?today=${TODAY}`)
+    const response = await fetch(`${servers.api}${path}?today=${TODAY}`, { headers: authHeaders() })
     expect(response.ok).toBe(true)
   }
 })
@@ -49,23 +49,29 @@ test('a table page, a search and a sort each come back in under 300 ms', async (
   )
 
   // Search waits for a short pause in typing on purpose; time it from when it asks the backend.
-  const searchBox = page.getByRole('searchbox', { name: 'Search contacts' })
+  const searchBox = page.getByRole('searchbox', { name: 'Search contacts', exact: true })
   const request = page.waitForRequest((r) => r.url().includes('q=okafor'))
   await searchBox.fill('okafor')
   await request
   const searchTime = await timed(
     async () => {},
-    () => expect.poll(() => page.getByTestId('result-count').textContent(), { intervals: [10] }).not.toBe('5,000 results'),
+    () =>
+      expect.poll(() => page.getByTestId('result-count').textContent(), { intervals: [10] }).not.toBe('5,000 results'),
   )
 
-  console.log(`Table page ${pageTime.toFixed(0)} ms, sort ${sortTime.toFixed(0)} ms, search ${searchTime.toFixed(0)} ms`)
+  console.log(
+    `Table page ${pageTime.toFixed(0)} ms, sort ${sortTime.toFixed(0)} ms, search ${searchTime.toFixed(0)} ms`,
+  )
   expect(pageTime).toBeLessThan(300)
   expect(sortTime).toBeLessThan(300)
   expect(searchTime).toBeLessThan(300)
 })
 
 test('the deals and organizations tables are quick too', async ({ page }) => {
-  for (const [path, header] of [['/deals', /Value/], ['/organizations', /Open value/]] as const) {
+  for (const [path, header] of [
+    ['/deals', /Value/],
+    ['/organizations', /Open value/],
+  ] as const) {
     await page.goto(path)
     await expect(page.locator('tbody tr')).toHaveCount(25)
     const before = await firstRow(page)
@@ -89,7 +95,9 @@ test('the dashboard shows in under 500 ms', async ({ page }) => {
   expect(time).toBeLessThan(500)
 })
 
-test('the pipeline loads in under 1 second, and a drag shows the new totals before the save comes back', async ({ page }) => {
+test('the pipeline loads in under 1 second, and a drag shows the new totals before the save comes back', async ({
+  page,
+}) => {
   await page.goto('/contacts')
   await expect(page.locator('tbody tr[aria-label]').first()).toBeVisible()
   const time = await timed(

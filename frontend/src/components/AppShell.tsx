@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { formatLongDate } from '../lib/format'
+import { GlobalSearch } from './GlobalSearch'
 import { localToday } from '../lib/today'
 import { Icon, type IconName } from './Icon'
-import { ModeToggle } from './ModeToggle'
+import { UserMenu } from './UserMenu'
 
 const SECTIONS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
@@ -13,7 +14,7 @@ const SECTIONS: { to: string; label: string; icon: IconName; end?: boolean }[] =
   { to: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
 ]
 
-/** Mockup 3's icon rail, with each section's full name and the mode toggle at its foot, and the page area. */
+/** Mockup 3's icon rail, with each section's full name, and the page area. */
 export function AppShell() {
   return (
     <>
@@ -34,7 +35,6 @@ export function AppShell() {
                 </NavLink>
               ))}
             </nav>
-            <ModeToggle />
           </div>
         </aside>
         <main id="main" className="main" tabIndex={-1}>
@@ -45,7 +45,11 @@ export function AppShell() {
   )
 }
 
-/** The page title, with the short date or a count beside it, and the page's buttons. */
+/**
+ * The page title, with the short date or a count beside it, then the search across
+ * organizations, contacts and deals, the page's buttons, and last the menu under your initials:
+ * the search and the menu are in the same place on every page.
+ */
 export function PageHeader({
   title,
   sub,
@@ -66,7 +70,11 @@ export function PageHeader({
           {sub !== undefined && <span className="sub">{sub}</span>}
         </h1>
       </div>
-      {actions && <div className="actions">{actions}</div>}
+      <div className="actions">
+        <GlobalSearch />
+        {actions}
+        <UserMenu />
+      </div>
     </header>
   )
 }

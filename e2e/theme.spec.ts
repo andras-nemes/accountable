@@ -2,9 +2,9 @@ import { expect, reseed, test, type Page } from './fixtures'
 import { openSection, startInDarkMode } from './helpers'
 
 /**
- * Light and dark mode: the rail's toggle, remembering the choice, no flash of light mode, and
- * everything following the mode. Saves the dashboard and the pipeline in both modes to
- * docs/changes/dark-mode/ for the product owner.
+ * The theme in the user menu: light, dark or system, remembering the choice, System following the
+ * device, no flash of light mode, and everything following the theme. Saves the dashboard and the
+ * pipeline in both modes to docs/changes/dark-mode/ for the product owner.
  */
 // One test moves a deal, so each starts from the sample data and the screenshots stay the same
 test.beforeEach(() => reseed())
@@ -15,27 +15,37 @@ const BLACK = 'rgb(0, 0, 0)'
 const SEA_MIST = 'rgb(205, 216, 219)'
 const SECTIONS = ['Organizations', 'Contacts', 'Deals', 'Pipeline', 'Dashboard']
 
-const toggle = (page: Page, name: 'Dark mode' | 'Light mode') => page.getByRole('button', { name, exact: true })
+const userMenu = (page: Page) => page.getByRole('button', { name: 'Account: Priya Shah' })
+
+/** Chooses a theme in the user menu, then closes the menu. */
+async function chooseTheme(page: Page, name: 'Light' | 'Dark' | 'System') {
+  await userMenu(page).click()
+  await page.getByRole('menuitemradio', { name }).click()
+  await expect(page.getByRole('menuitemradio', { name })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+}
 const background = (page: Page, selector: string) =>
-  page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => getComputedStyle(el).backgroundColor)
 
 async function expectMode(page: Page, mode: 'light' | 'dark') {
   await expect(page.locator('main h1')).toBeVisible()
   if (mode === 'dark') {
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
-    await expect(toggle(page, 'Light mode')).toBeVisible()
     expect(await background(page, 'body')).toBe(DARK_PAGE)
     expect(await background(page, '.rail-cell')).toBe(BLACK)
   } else {
     await expect(page.locator('html')).not.toHaveAttribute('data-mode')
-    await expect(toggle(page, 'Dark mode')).toBeVisible()
     expect(await background(page, 'body')).toBe(LIGHT_PAGE)
   }
 }
 
 async function snap(page: Page, name: string) {
   await page.waitForLoadState('networkidle')
-  await page.mouse.move(0, 0) // off the toggle just clicked, so it isn't shown hovered
+  await page.mouse.move(0, 0) // off the menu just used, so nothing is shown hovered
   await page.waitForTimeout(250) // let the charts finish drawing
   await page.screenshot({ path: `docs/changes/dark-mode/${name}.png`, fullPage: true })
 }
@@ -45,30 +55,59 @@ test('a new browser starts in light mode', async ({ page }) => {
   await expectMode(page, 'light')
 })
 
-test('the toggle switches every section to dark mode, from the same place in the rail', async ({ page }) => {
+test('choosing Dark in the menu switches every section, with the menu in the same place on each', async ({ page }) => {
   await page.goto('/')
-  await toggle(page, 'Dark mode').click()
-  const place = await toggle(page, 'Light mode').boundingBox()
+  await chooseTheme(page, 'Dark')
+  const place = await userMenu(page).boundingBox()
   for (const name of SECTIONS) {
     await openSection(page, name)
     await expectMode(page, 'dark')
     expect(await background(page, '.panel, .col .card')).toBe(BLACK)
-    expect(await toggle(page, 'Light mode').boundingBox()).toEqual(place)
+    expect(await userMenu(page).boundingBox()).toEqual(place)
   }
 })
 
 test('the choice is remembered after a reload and in another section, both ways', async ({ page }) => {
   await page.goto('/')
-  await toggle(page, 'Dark mode').click()
+  await chooseTheme(page, 'Dark')
   await page.reload()
   await expectMode(page, 'dark')
   await page.goto('/pipeline')
   await expectMode(page, 'dark')
 
-  await toggle(page, 'Light mode').click()
+  await chooseTheme(page, 'Light')
   await expectMode(page, 'light')
   await page.reload()
   await expectMode(page, 'light')
+})
+
+test('the choice is kept after signing out and in, and the sign-in screen follows it', async ({ page }) => {
+  await page.goto('/')
+  await chooseTheme(page, 'Dark')
+  await userMenu(page).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page.getByText('Sign in as')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+  expect(await background(page, '.sign-in-panel')).toBe(BLACK)
+  await page.getByRole('button', { name: /Priya Shah/ }).click()
+  await expectMode(page, 'dark')
+})
+
+test("System follows the device's setting as it changes, without a reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  await chooseTheme(page, 'System')
+  await expectMode(page, 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectMode(page, 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectMode(page, 'light')
+  // Remembered as System, not as whichever mode showed last.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expectMode(page, 'dark')
+  await userMenu(page).click()
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeChecked()
 })
 
 test.describe('before the app runs', () => {
@@ -82,6 +121,15 @@ test.describe('before the app runs', () => {
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
     expect(await background(page, 'body')).toBe(DARK_PAGE)
     await expect(page.locator('main')).toHaveCount(0) // the app itself never started
+  })
+
+  test('System on a dark device is already applied too', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.addInitScript(() => localStorage.setItem('accountable.mode', 'system'))
+    await page.route('**/assets/*.js', (route) => route.abort())
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+    expect(await background(page, 'body')).toBe(DARK_PAGE)
   })
 })
 
@@ -105,7 +153,10 @@ test('dialogs, menus and messages follow the mode', async ({ page }) => {
   await page.keyboard.press('Escape')
 
   await page.goto('/pipeline')
-  await page.getByRole('button', { name: /^Move to stage: / }).first().click()
+  await page
+    .getByRole('button', { name: /^Move to stage: / })
+    .first()
+    .click()
   await expect(page.getByRole('menu')).toBeVisible()
   expect(await background(page, '.menu')).toBe(BLACK)
   await page.keyboard.press('Escape')
@@ -121,7 +172,7 @@ test('dialogs, menus and messages follow the mode', async ({ page }) => {
 test('screenshots of the dashboard and the pipeline in both modes', async ({ page }) => {
   for (const mode of ['light', 'dark'] as const) {
     await page.goto('/')
-    if (mode === 'dark') await toggle(page, 'Dark mode').click()
+    if (mode === 'dark') await chooseTheme(page, 'Dark')
     await expectMode(page, mode)
     await expect(page.getByTestId('revenue-chart')).toBeVisible()
     await snap(page, `dashboard-${mode}`)

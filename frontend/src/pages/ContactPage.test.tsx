@@ -77,7 +77,7 @@ describe('ContactPage', () => {
 
   it('logs an activity with the contact', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Log activity' }))
     const dialog = await screen.findByRole('dialog', { name: 'Log activity with Tom Becker' })
     expect(within(dialog).getByText('On Tom Becker')).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('ContactPage', () => {
 
   it('edits the contact', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Tom Becker' })
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
@@ -104,7 +104,7 @@ describe('ContactPage', () => {
 
   it('edits an activity from the timeline, with its follow-up done box', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Edit activity: Send the revised quote' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit activity' })
     await user.click(within(dialog).getByRole('checkbox', { name: 'Follow-up done' }))
@@ -141,7 +141,7 @@ describe('ContactPage', () => {
 
   it('goes back to the list after a delete', async () => {
     setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const question = await screen.findByRole('alertdialog')
     await user.click(await within(question).findByRole('button', { name: 'Delete contact' }))

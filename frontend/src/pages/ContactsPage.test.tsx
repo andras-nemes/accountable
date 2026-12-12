@@ -59,7 +59,7 @@ describe('ContactsPage', () => {
         return contact({ id: 17, name: 'Ada Moss' })
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(screen.getByRole('button', { name: 'Add contact' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add contact' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Ada Moss')
@@ -75,7 +75,7 @@ describe('ContactsPage', () => {
         return contact({ status: 'qualified' })
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Edit Tom Becker' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Tom Becker' })
     await user.selectOptions(within(dialog).getByRole('combobox', { name: /^Status/ }), 'qualified')

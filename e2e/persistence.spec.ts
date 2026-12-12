@@ -1,5 +1,16 @@
 import { spawnSync, type ChildProcess } from 'node:child_process'
-import { expect, freshData, startBackend, stop, TODAY, test, workerEnv, workerPort } from './fixtures'
+import {
+  authHeaders,
+  expect,
+  freshData,
+  LOCAL_TOKEN_KEY,
+  startBackend,
+  stop,
+  TODAY,
+  test,
+  workerEnv,
+  workerPort,
+} from './fixtures'
 
 freshData()
 
@@ -25,15 +36,19 @@ test.afterEach(async () => {
 
 test('changes are still there after the backend restarts', async () => {
   let server = await restart()
-  const created = await (await fetch(`${base}/organizations`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Restart Test Ltd' }),
-  })).json()
+  const created = await (
+    await fetch(`${base}/organizations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ name: 'Restart Test Ltd' }),
+    })
+  ).json()
   await stop(server)
 
   server = await restart()
-  const again = await (await fetch(`${base}/organizations/${created.id}?today=${TODAY}`)).json()
+  const again = await (
+    await fetch(`${base}/organizations/${created.id}?today=${TODAY}`, { headers: authHeaders() })
+  ).json()
   expect(again.name).toBe('Restart Test Ltd')
   await stop(server)
 })
@@ -47,17 +62,29 @@ test('changes made in the browser are still there after a restart', async ({ pag
   await expect(add).toBeHidden()
 
   const server = await restart()
-  const found = await (await fetch(`${base}/organizations?q=Kept After Restart`)).json()
+  const found = await (await fetch(`${base}/organizations?q=Kept After Restart`, { headers: authHeaders() })).json()
   expect(found.total).toBe(1)
   await stop(server)
 })
 
 test('npm run seed brings back the sample data', async ({ page }) => {
-  await page.request.post('/api/organizations', { data: { name: 'Gone After Seed' } })
+  await page.request.post('/api/organizations', { data: { name: 'Gone After Seed' }, headers: authHeaders() })
   const result = spawnSync(`npm run seed -- --today ${TODAY}`, { env, shell: true, encoding: 'utf8' })
   expect(result.status, result.stderr).toBe(0)
   await page.goto('/organizations')
   await expect(page.getByTestId('result-count')).toHaveText('12 results')
-  const found = await (await page.request.get('/api/organizations?q=Gone After Seed')).json()
+  const found = await (
+    await page.request.get('/api/organizations?q=Gone After Seed', { headers: authHeaders() })
+  ).json()
   expect(found.total).toBe(0)
+})
+
+test('you stay signed in when the backend restarts', async ({ page }) => {
+  await page.goto('/organizations')
+  const token = await page.evaluate((key) => localStorage.getItem(key), LOCAL_TOKEN_KEY)
+  const server = await restart()
+  const me = await fetch(`${base}/me`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(me.status).toBe(200)
+  expect((await me.json()).name).toBe('Priya Shah')
+  await stop(server)
 })

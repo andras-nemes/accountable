@@ -57,6 +57,8 @@ export function makeDashboard(): Dashboard {
         deal: { id: 9, name: 'Store rollout, phase 1' },
         created_at: '',
         updated_at: '',
+        created_by: { id: 'local-priya', name: 'Priya Shah' },
+        updated_by: { id: 'local-priya', name: 'Priya Shah' },
         due: 'overdue',
       },
       {
@@ -70,6 +72,8 @@ export function makeDashboard(): Dashboard {
         deal: { id: 10, name: 'Three-year renewal' },
         created_at: '',
         updated_at: '',
+        created_by: { id: 'local-priya', name: 'Priya Shah' },
+        updated_by: { id: 'local-priya', name: 'Priya Shah' },
         due: 'today',
       },
       {
@@ -83,6 +87,8 @@ export function makeDashboard(): Dashboard {
         deal: null,
         created_at: '',
         updated_at: '',
+        created_by: { id: 'local-priya', name: 'Priya Shah' },
+        updated_by: { id: 'local-priya', name: 'Priya Shah' },
         due: 'upcoming',
       },
     ],
@@ -110,6 +116,8 @@ export function makeDashboard(): Dashboard {
         deal: null,
         created_at: '',
         updated_at: '',
+        created_by: { id: 'local-priya', name: 'Priya Shah' },
+        updated_by: { id: 'local-priya', name: 'Priya Shah' },
       },
     ],
   }

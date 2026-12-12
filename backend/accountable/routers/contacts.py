@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from accountable.repo import contacts as repo
 from accountable.repo import deletes, timeline
-from accountable.routers.deps import Db, Listing, Today
+from accountable.routers.deps import Db, Listing, Me, Today
 from accountable.schemas import ContactIn, ContactPatch
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
@@ -14,8 +14,8 @@ def list_contacts(db: Db, params: Listing, status: str | None = None):
 
 
 @router.post("", status_code=201)
-def create_contact(db: Db, data: ContactIn):
-    return repo.create_contact(db, data)
+def create_contact(db: Db, data: ContactIn, me: Me):
+    return repo.create_contact(db, data, me.id)
 
 
 @router.get("/{contact_id}")
@@ -24,8 +24,8 @@ def get_contact(db: Db, contact_id: int, today: Today):
 
 
 @router.patch("/{contact_id}")
-def update_contact(db: Db, contact_id: int, patch: ContactPatch):
-    return repo.update_contact(db, contact_id, patch)
+def update_contact(db: Db, contact_id: int, patch: ContactPatch, me: Me):
+    return repo.update_contact(db, contact_id, patch, me.id)
 
 
 @router.delete("/{contact_id}", status_code=204)

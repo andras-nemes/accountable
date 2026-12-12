@@ -58,7 +58,7 @@ describe('OrganizationPage', () => {
 
   it('edits the organization', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Kestrel Logistics' })
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
@@ -67,7 +67,7 @@ describe('OrganizationPage', () => {
 
   it('adds a contact at the organization', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Add contact' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add a contact at Kestrel Logistics' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Ada Moss')
@@ -81,7 +81,7 @@ describe('OrganizationPage', () => {
 
   it('adds a deal with the organization', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Add deal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add a deal with Kestrel Logistics' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Dock sensors')
@@ -92,7 +92,7 @@ describe('OrganizationPage', () => {
 
   it('goes back to the list after a delete', async () => {
     setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const question = await screen.findByRole('alertdialog')
     await user.click(await within(question).findByRole('button', { name: 'Delete organization' }))

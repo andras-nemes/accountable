@@ -1,0 +1,29 @@
+# Render Blueprint: Accountable as one web service on the free plan. FastAPI serves the built
+# frontend and the API from one address; the migrations run each time it starts. It deploys each
+# time CI passes on main. The three Supabase settings are entered in Render's dashboard when the
+# Blueprint is created (sync: false), and never written in this file or anywhere else in git.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # region: set at Deploy to the Render region nearest the Supabase project (oregon, ohio,
+    # virginia, frankfurt or singapore). Every query crosses between the two, and the region can't
+    # change once the service exists.
+    buildCommand: pip install uv && uv sync --locked --no-dev && npm ci && npm run build --workspace frontend
+    startCommand: uv run --no-dev uvicorn accountable.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: NODE_VERSION
+        value: '26'
+      - key: ACCOUNTABLE_STATIC
+        value: frontend/dist
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -1,4 +1,9 @@
-"""The database: the engine, the five tables and their indexes, in SQLAlchemy Core."""
+"""The database: the engine, the tables and their indexes, in SQLAlchemy Core.
+
+The same code runs on the local SQLite file (`npm run dev`, the tests) and on Supabase's Postgres
+(`npm start`, Render). The migrations in `migrations/` make and change the tables; `metadata` here
+is the description the code uses, and a test keeps the two in step.
+"""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,9 +25,10 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    inspect,
 )
 
-from accountable.config import db_path
+from accountable.config import database_url, db_path
 
 metadata = MetaData()
 
@@ -39,6 +45,24 @@ def _timestamps() -> list[Column]:
     ]
 
 
+def _people() -> list[Column]:
+    """Who added the record and who last changed it."""
+    return [
+        Column("created_by", String(64), ForeignKey("users.id"), nullable=False),
+        Column("updated_by", String(64), ForeignKey("users.id"), nullable=False),
+    ]
+
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", String(64), primary_key=True),  # Supabase's user id, or a made-up teammate's
+    Column("email", String(320), nullable=False),
+    Column("name", String(200), nullable=False),
+    *_timestamps(),
+)
+
+
 organizations = Table(
     "organizations",
     metadata,
@@ -48,6 +72,7 @@ organizations = Table(
     Column("industry", String(100)),
     Column("notes", Text),
     *_timestamps(),
+    *_people(),
     Index("ix_organizations_name", "name"),
 )
 
@@ -62,6 +87,7 @@ contacts = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
     Column("status", String(20), nullable=False, default="lead"),
     *_timestamps(),
+    *_people(),
     CheckConstraint("status IN ('lead', 'qualified', 'customer')", name="ck_contacts_status"),
     Index("ix_contacts_name", "name"),
     Index("ix_contacts_email", "email"),
@@ -82,6 +108,7 @@ deals = Table(
     Column("close_date", Date),
     Column("position", BigInteger, nullable=False, default=0),
     *_timestamps(),
+    *_people(),
     CheckConstraint(
         "stage IN ('new', 'qualified', 'proposal', 'negotiation', 'won', 'lost')",
         name="ck_deals_stage",
@@ -107,6 +134,7 @@ activities = Table(
     Column("follow_up_date", Date),
     Column("done", Boolean, nullable=False, default=False),
     *_timestamps(),
+    *_people(),
     CheckConstraint("type IN ('note', 'call', 'email')", name="ck_activities_type"),
     CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_contact_or_deal"),
     Index("ix_activities_contact_id", "contact_id"),
@@ -128,7 +156,13 @@ stage_changes = Table(
 )
 
 
-def _make_engine(path: Path) -> Engine:
+def _sqlite_lower(value):
+    """SQLite's own lower() changes only A to Z. Python's changes every letter, as Postgres does,
+    so search ignores case the same way on both."""
+    return value.lower() if isinstance(value, str) else value
+
+
+def _make_sqlite_engine(path: Path) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(f"sqlite:///{path.as_posix()}")
 
@@ -140,31 +174,92 @@ def _make_engine(path: Path) -> Engine:
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.close()
+        dbapi_connection.create_function("lower", 1, _sqlite_lower, deterministic=True)
 
     return engine
 
 
-_engines: dict[Path, Engine] = {}
+def postgres_url(url: str) -> str:
+    """Supabase's connection string, for SQLAlchemy's psycopg driver."""
+    for scheme in ("postgresql://", "postgres://"):
+        if url.startswith(scheme):
+            return "postgresql+psycopg://" + url[len(scheme) :]
+    return url
+
+
+def _make_postgres_engine(url: str) -> Engine:
+    # Supabase's session pooler allows few connections, and Render's service sleeps, so a small
+    # pool that checks a connection still works before using it.
+    return create_engine(postgres_url(url), pool_size=5, max_overflow=0, pool_pre_ping=True)
+
+
+_engines: dict[str, Engine] = {}
+
+
+def _key(path: Path | None) -> str:
+    if path is None and database_url():
+        return "postgres"
+    return str((path or db_path()).resolve())
 
 
 def get_engine(path: Path | None = None) -> Engine:
-    """The engine for the configured database, made once per file."""
-    path = (path or db_path()).resolve()
-    if path not in _engines:
-        _engines[path] = _make_engine(path)
-    return _engines[path]
+    """The engine for the configured database, made once: Postgres when `DATABASE_URL` is set,
+    otherwise the SQLite file (or the one given)."""
+    key = _key(path)
+    if key not in _engines:
+        url = database_url()
+        _engines[key] = _make_postgres_engine(url) if key == "postgres" and url else _make_sqlite_engine(Path(key))
+    return _engines[key]
 
 
 def dispose_engine(path: Path | None = None) -> None:
-    path = (path or db_path()).resolve()
-    engine = _engines.pop(path, None)
+    engine = _engines.pop(_key(path), None)
     if engine is not None:
         engine.dispose()
 
 
-def create_all(engine: Engine) -> None:
-    metadata.create_all(engine)
+def is_sqlite(engine: Engine) -> bool:
+    return engine.dialect.name == "sqlite"
 
 
-def drop_all(engine: Engine) -> None:
+MIGRATIONS = Path(__file__).resolve().parent / "migrations"
+BASELINE = "0001"
+
+
+def _alembic_config(connection):
+    from alembic.config import Config
+
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.attributes["connection"] = connection
+    return config
+
+
+def migrate(engine: Engine) -> bool:
+    """Runs the migrations not yet run. Returns True when the database was new (no tables at all),
+    so the caller can load the sample data. A database made before migrations, with the tables but
+    no migration history, is marked as at the baseline first."""
+    from alembic import command
+
+    tables = set(inspect(engine).get_table_names())
+    is_new = not tables
+    with engine.connect() as conn:
+        if is_sqlite(engine):
+            # SQLite changes a table by copying it. With foreign keys on, dropping the old copy
+            # would empty the columns that point at it, so they're off while migrating.
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        config = _alembic_config(conn)
+        if "organizations" in tables and "alembic_version" not in tables:
+            command.stamp(config, BASELINE)
+        command.upgrade(config, "head")
+        conn.commit()
+        if is_sqlite(engine):
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+    return is_new
+
+
+def drop_everything(engine: Engine) -> None:
+    """Empties the database completely, migration history included, for `npm run seed`."""
     metadata.drop_all(engine)
+    version = Table("alembic_version", MetaData(), Column("version_num", String(32)))
+    version.drop(engine, checkfirst=True)

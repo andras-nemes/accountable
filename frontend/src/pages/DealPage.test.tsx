@@ -19,6 +19,8 @@ const deal: Deal = {
   contact: { id: 16, name: 'Tom Becker' },
   created_at: '2026-11-01T10:00:00Z',
   updated_at: '2026-11-01T10:00:00Z',
+  created_by: { id: 'local-priya', name: 'Priya Shah' },
+  updated_by: { id: 'local-tom', name: 'Tom Ellis' },
 }
 
 function setup() {
@@ -51,11 +53,12 @@ describe('DealPage', () => {
     expect(screen.getByRole('link', { name: 'Marlow Studio' })).toHaveAttribute('href', '/organizations/5')
     expect(screen.getByRole('link', { name: 'Tom Becker' })).toHaveAttribute('href', '/contacts/16')
     expect(screen.getByText('No activities yet. Log a call, email or note to start the timeline.')).toBeInTheDocument()
+    expect(screen.getByText(/Added by Priya Shah on/)).toBeInTheDocument()
   })
 
   it('fills in the probability, and for Won today’s date, when a new stage is chosen; both can be changed before saving', async () => {
     const saved = setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Brand refresh' })
     const stage = within(dialog).getByRole('combobox', { name: /^Stage/ })
@@ -88,7 +91,7 @@ describe('DealPage', () => {
 
   it('fills in Lost’s probability and today’s date', async () => {
     setup()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog')
     await user.selectOptions(within(dialog).getByRole('combobox', { name: /^Stage/ }), 'lost')
@@ -125,7 +128,7 @@ describe('DealPage, moving, logging and deleting', () => {
 
   it('moves the deal to another stage from its menu, and says so', async () => {
     const saved = open()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Move to stage' }))
     await user.click(await screen.findByRole('menuitemradio', { name: /Negotiation/ }))
     expect(await screen.findByText('Moved to Negotiation')).toBeInTheDocument()
@@ -134,7 +137,7 @@ describe('DealPage, moving, logging and deleting', () => {
 
   it('says why when a move fails', async () => {
     open({ 'POST /api/deals/9/move': new Response(JSON.stringify({ message: 'That deal changed' }), { status: 409 }) })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Move to stage' }))
     await user.click(await screen.findByRole('menuitemradio', { name: /Won/ }))
     expect(await screen.findByText('That deal changed')).toBeInTheDocument()
@@ -142,7 +145,7 @@ describe('DealPage, moving, logging and deleting', () => {
 
   it('logs an activity on the deal', async () => {
     const saved = open()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Log activity' }))
     const dialog = await screen.findByRole('dialog', { name: 'Log activity on Brand refresh' })
     await user.type(within(dialog).getByRole('textbox', { name: /^Description/ }), 'Sent the contract')
@@ -152,7 +155,7 @@ describe('DealPage, moving, logging and deleting', () => {
 
   it('goes back to the list after a delete', async () => {
     open()
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null }) // no pause between keys, to stay well under a second
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const question = await screen.findByRole('alertdialog')
     expect(await within(question).findByText('Its 2 activities and stage history will be deleted.')).toBeInTheDocument()

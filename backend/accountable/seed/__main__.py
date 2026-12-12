@@ -1,4 +1,5 @@
-"""`python -m accountable.seed`: empties the database and fills it again.
+"""`python -m accountable.seed`: empties the local database file and fills it again. It refuses
+to run against Supabase, so `npm run seed` can never reset the live data.
 
 --large             load the performance data instead of the sample data
 --today YYYY-MM-DD  work the dates out from this day instead of today
@@ -8,14 +9,16 @@ import argparse
 import time
 from datetime import date
 
-from accountable.config import db_path
-from accountable.db import create_all, drop_all, get_engine
+from accountable.config import database_url, db_path
+from accountable.db import drop_everything, get_engine, migrate
 
 
 def reset(today: date, large: bool = False) -> None:
+    if database_url():
+        raise SystemExit("npm run seed only resets the local database file. Unset DATABASE_URL to use it.")
     engine = get_engine()
-    drop_all(engine)
-    create_all(engine)
+    drop_everything(engine)
+    migrate(engine)
     if large:
         from accountable.seed.large import load_large
 
