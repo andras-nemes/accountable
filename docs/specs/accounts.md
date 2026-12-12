@@ -14,7 +14,7 @@ A small team shares one Accountable. Everyone signs in, sees the same data and c
 
 ## Signing in
 
-- Signed out, every address shows the sign-in screen, and every API route refuses with a 401 and "Sign in to continue". The only routes open to anyone are the health check and the settings the browser needs to sign in (the Supabase address and the publishable key, which are public by design).
+- Signed out, every address shows the sign-in screen, and every API route refuses with a 401 and "Sign in to continue". The only routes open to anyone are the health check and the settings the browser needs to sign in (the Supabase address and the publishable key, which are public by design), and, only when signing in locally, the route that gives a made-up teammate's token.
 - The sign-in screen asks for an email and a password, with a "Sign in" button. Its look is in `look-and-feel.md`.
 - A wrong email or password shows "That email and password don't match." under the form, without saying which one was wrong. The password field is cleared and the email is kept.
 - Signing in goes to the address that was asked for, or to the dashboard.
@@ -45,6 +45,6 @@ A small team shares one Accountable. Everyone signs in, sees the same data and c
 
 - **Made-up teammates:** the local database has three: Priya Shah, Tom Ellis and Ana Costa, with emails at `example.com`. The sample data is added and changed by them (see `sample-data.md`).
 - **The local sign-in screen** shows "Sign in as" with a button for each teammate, and the line "Local sign-in for development. No password needed." It looks like the real sign-in screen otherwise.
-- Local sign-in gives a token that the local backend checks on every request, the same as a Supabase token, so a request without one is refused there too.
+- Local sign-in gives a token that the local backend checks on every request, the same as a Supabase token, so a request without one is refused there too. Its key is kept next to the local database file, so you stay signed in when `npm run dev` restarts.
 - **It's only ever on when `npm run dev` or the tests start the app.** `npm start` and Render always sign in with Supabase, and refuse to start without the three Supabase settings, so local sign-in can never reach the web.
 - The end-to-end tests and ui-check sign in this way, so they need nobody's real password and CI needs no secrets.

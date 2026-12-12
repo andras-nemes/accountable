@@ -69,7 +69,7 @@ Deletes follow the delete rules in `records.md`, inside one transaction. Positio
 
 All under `/api`, in JSON. List endpoints take `q`, `sort`, `order`, `page` and `page_size`, and return the rows with the total count.
 
-Every endpoint needs the person's session token, as `Authorization: Bearer <token>`. Without a valid one it gets a 401 with "Sign in to continue". Only two are open to anyone: `GET /health`, for `npm run dev` and Render to see the app is up, and `GET /settings`, which gives the browser how to sign in (Supabase, with its address and publishable key, or local, with the made-up teammates). Neither shows any data.
+Every endpoint needs the person's session token, as `Authorization: Bearer <token>`. Without a valid one it gets a 401 with "Sign in to continue". Only two are open to anyone: `GET /health`, for `npm run dev` and Render to see the app is up, and `GET /settings`, which gives the browser how to sign in (Supabase, with its address and publishable key, or local, with the made-up teammates). Neither shows any data. Locally, with `npm run dev` and in the tests, a third is open: `POST /local-sign-in`, which takes a made-up teammate's id and gives back their token. It doesn't exist when the app runs against Supabase.
 
 Each organization, contact, deal and activity in a response includes who added it and who last changed it, by name, with the times. No request can set them: the backend takes the person from the token.
 
@@ -86,6 +86,7 @@ Every endpoint whose answer depends on the date requires `today` (`YYYY-MM-DD`),
 | `GET /pipeline` | All open deals and the latest closed ones, by column, with each column's totals |
 | `GET/POST /activities`, `PATCH/DELETE /activities/{id}` | Activities |
 | `GET /dashboard` | Every dashboard figure in one response |
+| `GET /me` | The signed-in person: their id, email and name, for the user menu |
 | `GET /{kind}/{id}/delete-impact` | The counts for the delete question |
 
 Errors come back as `{message, fields}`: a clear message and, for problems with fields, the field each one belongs to.
