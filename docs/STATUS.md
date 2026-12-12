@@ -177,6 +177,7 @@ What the checks changed when they came in:
 | Git pre-commit | Formats the staged files (Prettier, ruff format and import order) and adds the fixes to the commit, then ESLint and ruff check, tsc and ty, and gitleaks on the staged changes, in that order, stopping at the first failure. No tests. About 15 seconds. | `lefthook.yml`, installed by `npm install` |
 | Claude Code, turn ends (Stop) | Runs `npm run check:quick`, about 50 seconds. On a failure it stops the turn from ending and sends the failed steps' output back to Claude. When Claude is already carrying on because of it (`stop_hook_active`), it lets the turn end, so it can't loop. It skips the checks when no file has changed since they last ran, so a turn that only answers a question or runs git ends at once (about 0.3 seconds): it compares git's tree hash of the files, worked out with a copy of the index, against the last one, kept in `.git/claude-check-on-stop`. | `.claude/hooks/check-on-stop.mjs`, in `.claude/settings.json` |
 | Claude Code, before a tool (PreToolUse) | Refuses Edit, Write, MultiEdit and NotebookEdit on any file named `.env`, and any Bash or PowerShell command that names `.env`, even to read it, because a shell command can't be reliably told apart as a read or a write. `.env.example` is allowed. | `.claude/hooks/protect-env.mjs`, in `.claude/settings.json` |
+| Claude Code, reviewer subagent's shell (PreToolUse) | Lets the reviewer's Bash run only commands that read: `git diff`, `log`, `show`, `status`, `grep`, `blame` and other read-only git commands, `git branch` only to list, and `grep`, `rg`, `ls`, `cat`, `head`, `tail`, `wc`, `find` and a few more. Refuses any other command, a redirect to a file (except `/dev/null`), a command substitution, a heredoc, and the options that write or run something (`find -exec`/`-delete`, `git diff --output`, `git -c`, `rg --pre`, `sort -o`). Claude Code can't limit a subagent's Bash to some commands through its tool list, hence the hook. Agent-file hooks only run once the folder is trusted. | `.claude/hooks/reviewer-read-only.mjs`, in `.claude/agents/reviewer.md` |
 
 **CI** (`.github/workflows/ci.yml`) runs on every push to any branch, as one job named `check`, with no secrets:
 
@@ -190,6 +191,16 @@ How the hooks were tested (December 6, 2026):
 - **Pre-commit:** misformatted staged TypeScript and Python came out formatted, with imports sorted, in the index. A real `git commit` with an ESLint error stopped at ESLint, and one with a fake GitHub token stopped at gitleaks; neither made a commit. With gitleaks off the PATH, the hook prints how to install it and fails.
 - **Stop:** run with a sample Stop input. With a lint error and a misformatted Python file it exited 2 with the three failed steps and their errors. With a clean tree it exited 0. With `stop_hook_active: true` it exited 0 at once, in about 0.1 seconds.
 - **.env:** 16 sample tool calls, 10 blocked and 6 allowed as expected. Live in a Claude Code session, a Write and a shell command to a `.env` in a scratch folder were both refused.
+- **Reviewer's shell** (December 12, 2026): 29 sample commands. The 11 that read were allowed, including quoted `|`, `;` and `>` in a grep pattern, `2>/dev/null`, `2>&1` and `git branch --list`. The 18 that write or run something were refused, among them `rm`, `>`, `>>`, `&>`, `git checkout`, `git branch -D`, `$(...)` bare and in quotes, backticks, `find -delete`, `git diff --output`, `git -c`, `sort -o`, `| tee`, `npm`, a heredoc and `sed -i`. Not yet tried live in a session.
+
+## Subagents
+
+Project subagents in `.claude/agents/`. Claude Code loads them when a session starts, so a new or changed one needs a restart.
+
+| Subagent | What it does | Model | Tools |
+|---|---|---|---|
+| reviewer | Reviews a branch's changes since `main`, or a commit, against `docs/REVIEW.md`, one pass per section, and reports Important findings, then at most five nits, then what each pass checked. It never changes anything. | Sonnet, a different model from the Opus session that builds | Read, Grep, Glob and Bash, with Bash limited to reads by its hook (see Hooks) |
+| ui-check | Opens each page of the running app with the Playwright MCP server at 1280 by 800, in light and dark mode, takes a screenshot into `.playwright-mcp/` (git-ignored), and checks it against the brand skill and `docs/spec.md`. Reports what's broken, off-brand or doesn't match the spec. It doesn't start the app, change code or change the app's data. | Sonnet | Read, Grep, Glob and the Playwright browser tools; no Bash, Edit or Write |
 
 ## How long the tests take
 
