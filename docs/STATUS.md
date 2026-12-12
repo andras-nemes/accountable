@@ -35,6 +35,8 @@ Read this first when picking the work up in a new session.
 
 **The docs (December 6, 2026).** `docs/spec.md` now describes the whole product as it stands and is the authority. The MVP's intent and plan moved to `docs/changes/mvp/`. Each future change gets its own `docs/changes/<branch name>/` with an `intent.md` and a `plan.md`; see `AGENTS.md`.
 
+**The spec, split by area (December 12, 2026).** `docs/spec.md` is now a short summary of the whole product with an index, and the detail lives in one file per area in `docs/specs/`: records and rules, tables and pages, pipeline, dashboard, sample data, look and feel, architecture, and tests. Only where it lives changed, not what it says. An agent reads the summary, then only the area files its change touches. `AGENTS.md`, `docs/REVIEW.md` and the reviewer and ui-check subagents point at the area files.
+
 **Pitfalls.**
 - **Windows and `uv run`.** Stopping `uv run` doesn't stop the Python it started. The end-to-end tests therefore start `.venv`'s Python directly and stop servers with `taskkill /T`. Python processes listening on ports 8800–8900 or 9300–9420 are left-over test backends and are safe to stop.
 - **More than one `vite preview` per project** needs `--bypass-lock`. The test fixtures pass it.

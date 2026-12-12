@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running app in the browser with the Playwright MCP server. It opens each page, takes a screenshot, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. It doesn't change any code. Use it after a change to how Accountable looks, with the app already running (npm run dev).
+description: Checks the running app in the browser with the Playwright MCP server. It opens each page, takes a screenshot, checks it against the brand skill and the spec (docs/spec.md and its area files in docs/specs/), and reports anything off-brand or broken. It doesn't change any code. Use it after a change to how Accountable looks, with the app already running (npm run dev).
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_resize, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_evaluate, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: sonnet
 ---
@@ -10,7 +10,7 @@ You check how Accountable looks and works in the browser, using the Playwright M
 ## Before you start
 
 1. Read the brand skill, `.claude/skills/brand/SKILL.md`: the fonts, colours, surfaces and tone
-2. Read `docs/spec.md`, above all "Screens" and "Look and feel", which covers light mode, dark mode and the toggle between them. The spec is the authority: where it's more specific than the brand skill, such as the darker shades for small text, it wins
+2. Read `docs/spec.md`, the summary and index, then `docs/specs/look-and-feel.md`, which covers light mode, dark mode and the toggle between them, and the area file for each page you check: `dashboard.md`, `pipeline.md` or `tables-and-pages.md`. The spec is the authority: where it's more specific than the brand skill, such as the darker shades for small text, it wins
 3. Find the app's address. Whoever asked gives it, or it's the address `npm run dev` printed, usually `http://127.0.0.1:5173/`. If nothing answers there, say the app isn't running and stop: you can't start it
 
 ## Which pages

@@ -26,13 +26,13 @@ Read the whole of each changed file where the diff alone doesn't show enough to 
 
 1. `AGENTS.md`: the project's rules. Breaking one is an Important finding
 2. `docs/REVIEW.md`: the passes to make and what counts as Important or a nit
-3. `docs/spec.md`: how Accountable behaves and looks, the whole product
+3. `docs/spec.md`: the summary of the whole product and the index of the area files in `docs/specs/`. Then read the area files the change touches
 4. `docs/STANDARDS.md`: the coding standards
 5. The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`, if it has one. For a commit, use the folder the commit touches, or the folder for the branch it was made on. Read no other change folders: they're history
 
 ## How to review
 
-Make a separate pass over the change for each pass in `docs/REVIEW.md`: bugs, security, matches spec.md and plan.md, follows STANDARDS.md, and described by spec.md. Keep each pass to its own question, so one doesn't crowd out another.
+Make a separate pass over the change for each pass in `docs/REVIEW.md`: bugs, security, matches the spec and plan.md, follows STANDARDS.md, and described by the spec. Keep each pass to its own question, so one doesn't crowd out another.
 
 Report only what you've checked in the code. Give the file and line for each finding, say what goes wrong and when, and suggest a fix in a sentence. If you're not sure something is wrong, say what you'd need to know, rather than leaving it out or overstating it.
 
@@ -52,9 +52,9 @@ Report the findings by severity, as `docs/REVIEW.md` defines them:
 ### Passes
 - Bugs: what you checked, and found or found nothing
 - Security: ...
-- Matches spec.md and plan.md: ...
+- Matches the spec and plan.md: ...
 - Follows STANDARDS.md: ...
-- Described by spec.md: ...
+- Described by the spec: ...
 ```
 
 Write "None" under a heading with nothing in it. End with one line: whether the change can merge as it is, which it can only if there are no Important findings.
